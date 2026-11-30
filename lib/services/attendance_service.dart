@@ -1,7 +1,34 @@
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
+import '../models/attendance_history_model.dart';
 
 class AttendanceService {
+  static Future<AttendanceHistory> fetchHistory({
+    required String range,
+    int? weekday,
+  }) async {
+    final queryParameters = <String, String>{'rentang': range};
+    if (weekday != null) {
+      queryParameters['hari'] = weekday.toString();
+    }
+    final endpoint = Uri(
+      path: ApiConstants.attendanceHistory,
+      queryParameters: queryParameters,
+    ).toString();
+    final response = await ApiClient.get(endpoint);
+    if (response is Map && response['data'] is Map) {
+      return AttendanceHistory.fromJson(
+        Map<String, dynamic>.from(response['data'] as Map),
+      );
+    }
+
+    throw Exception(
+      response is Map && response['message'] != null
+          ? response['message'].toString()
+          : 'Format riwayat sesi presensi dari server tidak valid.',
+    );
+  }
+
   static Future<List<Map<String, dynamic>>> fetchActiveSessions() async {
     final response = await ApiClient.get(ApiConstants.activeAttendanceSessions);
     if (response is Map &&

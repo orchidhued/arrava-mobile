@@ -4,10 +4,17 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/attendance_service.dart';
 import '../../shared/widgets/app_header.dart';
+import '../../shared/widgets/app_card.dart';
+import '../classes/class_list_page.dart';
+import 'attendance_history_page.dart';
 import 'attendance_recap_page.dart';
+import 'mentor/mentor_checkin_page.dart';
+import 'mentor/mentor_sessions_page.dart';
 
 class AttendancePage extends StatefulWidget {
-  const AttendancePage({super.key});
+  final bool isTeacher;
+
+  const AttendancePage({super.key, this.isTeacher = false});
 
   @override
   State<AttendancePage> createState() => _AttendancePageState();
@@ -79,6 +86,8 @@ class _AttendancePageState extends State<AttendancePage> {
                       color: AppColors.textSecondary,
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  AttendanceActionMenu(isTeacher: widget.isTeacher),
                   const SizedBox(height: 24),
                   Row(
                     children: [
@@ -224,7 +233,10 @@ class _AttendancePageState extends State<AttendancePage> {
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFB2E7FC), width: 1),
+                    border: Border.all(
+                      color: const Color(0xFFB2E7FC),
+                      width: 1,
+                    ),
                   ),
                   child: const Icon(
                     Icons.class_rounded,
@@ -353,6 +365,105 @@ class _AttendancePageState extends State<AttendancePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class AttendanceActionMenu extends StatelessWidget {
+  final bool isTeacher;
+
+  const AttendanceActionMenu({super.key, this.isTeacher = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final actions =
+        <({IconData icon, String title, String subtitle, Widget page})>[
+          (
+            icon: Icons.history_rounded,
+            title: 'Riwayat Presensi',
+            subtitle: 'Lihat riwayat sesi presensi siswa',
+            page: const AttendanceHistoryPage(),
+          ),
+          if (isTeacher)
+            (
+              icon: Icons.qr_code_scanner_rounded,
+              title: 'Absen Mentor',
+              subtitle: 'Scan QR atau masukkan token untuk check-in',
+              page: const MentorCheckInPage(),
+            )
+          else ...[
+            (
+              icon: Icons.qr_code_2_rounded,
+              title: 'Absensi Mentor',
+              subtitle: 'Buat sesi, tampilkan QR, dan lihat rekap',
+              page: const MentorSessionsPage(),
+            ),
+            (
+              icon: Icons.class_outlined,
+              title: 'Kelola Kelas',
+              subtitle: 'Atur tingkat kelas, jadwal, dan guru',
+              page: const ClassListPage(),
+            ),
+          ],
+        ];
+
+    return Column(
+      children: [
+        for (final action in actions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => action.page),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: appCardDecoration(),
+                  child: Row(
+                    children: [
+                      Icon(action.icon, color: AppColors.primary, size: 25),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              action.title,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              action.subtitle,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

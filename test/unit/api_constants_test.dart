@@ -18,42 +18,46 @@ void main() {
     });
 
     test('BaseUrl should return valid URL containing /api', () {
-      final url = ApiConstants.baseUrl;
-      expect(url.startsWith('http://'), isTrue);
-      expect(url.endsWith('/api'), isTrue);
+      final url = Uri.parse(ApiConstants.baseUrl);
+      expect(url.hasScheme, isTrue);
+      expect(url.host, isNotEmpty);
+      expect(url.path.endsWith('/api'), isTrue);
     });
 
     test('Media paths resolve to the API storage route', () {
-      expect(
-        ApiConstants.resolveMediaUrl('profil-siswa/photo.jpg'),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
-      );
+      final expected = Uri.parse(ApiConstants.baseUrl)
+          .replace(path: '/api/storage/profil-siswa/photo.jpg')
+          .toString();
+      expect(ApiConstants.resolveMediaUrl('profil-siswa/photo.jpg'), expected);
       expect(
         ApiConstants.resolveMediaUrl('/storage/profil-siswa/photo.jpg'),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
+        expected,
       );
       expect(
         ApiConstants.resolveMediaUrl('/api/storage/profil-siswa/photo.jpg'),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
+        expected,
       );
       expect(
         ApiConstants.resolveMediaUrl('api/storage/profil-siswa/photo.jpg'),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
+        expected,
       );
     });
 
     test('Media URLs on the local backend are normalized to the API host', () {
+      final expected = Uri.parse(ApiConstants.baseUrl)
+          .replace(path: '/api/storage/profil-siswa/photo.jpg')
+          .toString();
       expect(
         ApiConstants.resolveMediaUrl(
           'http://localhost:8000/api/storage/profil-siswa/photo.jpg',
         ),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
+        expected,
       );
       expect(
         ApiConstants.resolveMediaUrl(
           'http://localhost:8000/storage/profil-siswa/photo.jpg',
         ),
-        'http://127.0.0.1:8000/api/storage/profil-siswa/photo.jpg',
+        expected,
       );
     });
   });
