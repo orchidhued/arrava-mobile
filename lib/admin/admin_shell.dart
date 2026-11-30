@@ -47,7 +47,7 @@ class _AdminShellState extends State<AdminShell> {
         case 2:
           return const QuizMenuPage();
         case 3:
-          return const AttendancePage();
+          return const AttendancePage(isTeacher: true);
         case 4:
           return const AdminProfilePage();
         default:

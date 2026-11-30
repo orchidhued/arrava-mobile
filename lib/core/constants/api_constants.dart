@@ -3,7 +3,7 @@ class ApiConstants {
   // Jika di Android via Wi-Fi langsung: gunakan IP Wi-Fi PC (192.168.18.4)
   static String get baseUrl {
     return 'https://arrava.my.id/api';
-    //return 'http://10.39.196.102:8000/api';
+    // return 'http://10.10.16.162:8000/api';
   }
 
   static const String login = '/login';
@@ -38,6 +38,22 @@ class ApiConstants {
 
   static String attendanceScan(int sessionId) => '/$sessionId/scan';
 
+  static const String attendanceHistory = '/sesi-riwayat';
+  static const String mentorSessions = '/attendance/sessions';
+  static String mentorSession(int id) => '/attendance/sessions/$id';
+  static String mentorSessionReport(int id) =>
+      '/attendance/sessions/$id/report';
+  static String mentorSessionClose(int id) => '/attendance/sessions/$id/close';
+  static const String mentorCheckIn = '/attendance/check-in';
+  static const String mentorMyRecords = '/attendance/my-records';
+
+  static const String classes = '/kelas';
+  static const String classOptions = '/kelas/options';
+  static String classById(int id) => '/kelas/$id';
+  static String classTeachers(int id) => '/kelas/$id/guru';
+  static String classTeacher(int id, int teacherId) =>
+      '/kelas/$id/guru/$teacherId';
+
   /// Memformat URL gambar atau media agar dapat diakses dari Web maupun HP fisik Android.
   static String? resolveMediaUrl(String? url) {
     if (url == null ||
@@ -65,12 +81,11 @@ class ApiConstants {
           if (path.startsWith('/storage/')) {
             path = '/api$path';
           }
-          return parsed
+          return baseUri
               .replace(
-                scheme: baseUri.scheme,
-                host: baseUri.host,
-                port: baseUri.hasPort ? baseUri.port : null,
                 path: path,
+                query: parsed.hasQuery ? parsed.query : null,
+                fragment: parsed.hasFragment ? parsed.fragment : null,
               )
               .toString();
         }
