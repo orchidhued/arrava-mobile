@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'parent_child_card.dart';
+import 'parent_student_fields.dart';
 
 class ParentChildrenPage extends StatelessWidget {
   final List<Map<String, dynamic>> children;

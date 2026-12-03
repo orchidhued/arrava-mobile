@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../providers/notification_provider.dart';
+import '../children/parent_student_fields.dart';
 import '../widgets/parent_result_cards.dart';
 import 'parent_materials_list.dart';
 import 'parent_monitoring_menu.dart';
