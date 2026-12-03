@@ -397,8 +397,6 @@ class _AttendanceRecapPageState extends State<AttendanceRecapPage> {
 
   Widget _buildStudentRow(Map<String, dynamic> student) {
     final status = student['status']?.toString() ?? 'tidak_hadir';
-    final present = status == 'hadir' || status == 'terlambat';
-    final late = status == 'terlambat';
     final name = student['nama']?.toString() ?? 'Siswa';
     final nisn = student['nisn']?.toString();
     final time = student['waktu_scan']?.toString();

@@ -46,6 +46,21 @@ class AppHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (Navigator.of(context).canPop()) ...[
+            IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              tooltip: 'Kembali',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            const SizedBox(width: 4),
+          ],
+
           // ============================================================
           // LOGO
           // ============================================================

@@ -147,7 +147,7 @@ class _StudentPageState extends State<StudentPage> {
   Widget build(BuildContext context) {
     final filtered = _getFilteredStudents();
 
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(title: 'Manajemen Siswa', onNotificationTap: () {}),
@@ -247,6 +247,9 @@ class _StudentPageState extends State<StudentPage> {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   // ============================================================

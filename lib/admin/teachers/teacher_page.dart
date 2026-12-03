@@ -127,7 +127,7 @@ class _TeacherPageState extends State<TeacherPage> {
   Widget build(BuildContext context) {
     final filtered = _getFilteredTeachers();
 
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(title: 'Manajemen Guru', onNotificationTap: () {}),
@@ -249,6 +249,9 @@ class _TeacherPageState extends State<TeacherPage> {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   // ============================================================
