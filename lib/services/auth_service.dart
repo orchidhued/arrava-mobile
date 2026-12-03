@@ -13,7 +13,16 @@ class AuthService {
       authenticated: false,
     );
 
-    final data = response;
+    if (response is Map<String, dynamic> && response['otp_required'] == true) {
+      return response;
+    }
+    return completeLogin(response);
+  }
+
+  static Future<Map<String, dynamic>> completeLogin(dynamic data) async {
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Respons login tidak valid.');
+    }
 
     if (data['success'] == true) {
       final token = data['token'];
@@ -31,18 +40,31 @@ class AuthService {
   }
 
   static Future<void> _saveUser(Map user) async {
-    await SecureStorage.write('user_id', user['id_user']?.toString() ?? '');
-    await SecureStorage.write('user_name', user['nama']?.toString() ?? '');
-    await SecureStorage.write('user_email', user['email']?.toString() ?? '');
     await SecureStorage.write(
-      'user_role',
-      user['id_tipeuser']?.toString() ?? '',
+      'user_id',
+      (user['id_user'] ?? user['id_pengguna'])?.toString() ?? '',
     );
+    await SecureStorage.write(
+      'user_name',
+      (user['nama'] ?? user['nama_pengguna'])?.toString() ?? '',
+    );
+    await SecureStorage.write('user_email', user['email']?.toString() ?? '');
+    await SecureStorage.write('user_role', roleFor(user).toString());
     await SecureStorage.write(
       'user_jenjang',
       user['id_jenjang']?.toString() ?? '',
     );
   }
+
+  static int roleFor(Map user) =>
+      int.tryParse('${user['id_tipeuser']}') ??
+      switch (user['kode_tipe_pengguna']) {
+        'PERAN-ADMIN' => 1,
+        'PERAN-GURU' => 2,
+        'PERAN-SISWA' => 3,
+        'PERAN-ORTU' => 4,
+        _ => 0,
+      };
 
   static Future<String?> restoreRole() async {
     if (!await isLoggedIn()) return null;

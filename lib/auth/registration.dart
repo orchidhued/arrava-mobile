@@ -322,12 +322,22 @@ class RegistrationOtpScreen extends StatefulWidget {
     required this.email,
     required this.retryAfter,
     this.elapsed,
-  });
+  }) : isLogin = false;
+
+  const RegistrationOtpScreen.login({
+    super.key,
+    required String loginId,
+    required this.email,
+    required this.retryAfter,
+  }) : registrationId = loginId,
+       elapsed = null,
+       isLogin = true;
 
   final String registrationId;
   final String email;
   final Duration retryAfter;
   final Duration Function()? elapsed;
+  final bool isLogin;
 
   @override
   State<RegistrationOtpScreen> createState() => _RegistrationOtpScreenState();
@@ -383,10 +393,15 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen> {
       _status = null;
     });
     try {
-      final response = await _post(resend ? '$_otp/kirim-ulang' : _otp, {
-        'registration_id': widget.registrationId,
-        if (!resend) 'code': _code.text,
-      });
+      final endpoint = widget.isLogin ? '/login/otp' : _otp;
+      final response = await _post(
+        resend ? '$endpoint/kirim-ulang' : endpoint,
+        {
+          (widget.isLogin ? 'login_id' : 'registration_id'):
+              widget.registrationId,
+          if (!resend) 'code': _code.text,
+        },
+      );
       if (!mounted) return;
       if (response['success'] != true) {
         throw Exception('Respons verifikasi tidak lengkap.');
@@ -399,8 +414,10 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen> {
         _hasError = false;
       } else {
         Navigator.of(context).pop(
-          response['message']?.toString() ??
-              'Pendaftaran berhasil. Silakan masuk.',
+          widget.isLogin
+              ? response
+              : response['message']?.toString() ??
+                    'Pendaftaran berhasil. Silakan masuk.',
         );
       }
     } catch (error) {
@@ -419,11 +436,8 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _RegistrationPage(
-    title: 'Daftar sebagai siswa',
-    step: 3,
-    canPop: !_busy,
-    children: [
+  Widget build(BuildContext context) {
+    final children = <Widget>[
       Text.rich(
         TextSpan(
           children: [
@@ -474,10 +488,37 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen> {
         ),
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        child: const Text('Kembali ke pendaftaran'),
+        child: Text(
+          widget.isLogin ? 'Kembali ke login' : 'Kembali ke pendaftaran',
+        ),
       ),
-    ],
-  );
+    ];
+    if (!widget.isLogin) {
+      return _RegistrationPage(
+        title: 'Daftar sebagai siswa',
+        step: 3,
+        canPop: !_busy,
+        children: children,
+      );
+    }
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Verifikasi login')),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: children,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Status extends StatelessWidget {

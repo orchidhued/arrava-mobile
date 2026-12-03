@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'registration.dart';
+import 'password_reset_page.dart';
 
 import 'package:arrava_mobile/admin/admin_shell.dart';
 import 'package:arrava_mobile/core/storage/secure_storage.dart';
@@ -175,16 +176,35 @@ class _LoginScreenState extends State<LoginScreen>
     });
 
     try {
-      final result = await AuthService.login(
+      var result = await AuthService.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
       if (!mounted) return;
 
+      if (result['otp_required'] == true) {
+        final loginId = result['login_id'];
+        if (loginId is! String || loginId.isEmpty) {
+          throw Exception('Respons verifikasi login tidak lengkap.');
+        }
+        final verified = await Navigator.of(context).push<Map<String, dynamic>>(
+          MaterialPageRoute(
+            builder: (_) => RegistrationOtpScreen.login(
+              loginId: loginId,
+              email: result['email']?.toString() ?? _emailController.text.trim(),
+              retryAfter: Duration(seconds: int.tryParse('${result['retry_after']}') ?? 60),
+            ),
+          ),
+        );
+        if (!mounted || verified == null) return;
+        result = await AuthService.completeLogin(verified);
+        if (!mounted) return;
+      }
+
       final user = result['user'];
-      final int role = int.tryParse(user['id_tipeuser'].toString()) ?? 0;
-      final userName = user['nama']?.toString() ?? 'Pengguna';
+      final role = AuthService.roleFor(user as Map);
+      final userName = (user['nama'] ?? user['nama_pengguna'])?.toString() ?? 'Pengguna';
 
       if (_rememberMe) {
         await SecureStorage.write('saved_email', _emailController.text.trim());
@@ -248,6 +268,31 @@ class _LoginScreenState extends State<LoginScreen>
         });
       }
     }
+  }
+
+  Future<void> _openPasswordReset() async {
+    FocusScope.of(context).unfocus();
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => PasswordResetPage(
+          initialEmail: _emailController.text.trim(),
+        ),
+      ),
+    );
+    if (!mounted || email == null) return;
+    final savedEmail = await SecureStorage.read('saved_email');
+    if (savedEmail?.toLowerCase() == email.toLowerCase()) {
+      await SecureStorage.delete('saved_password');
+    }
+    if (!mounted) return;
+    setState(() {
+      _emailController.text = email;
+      _passwordController.clear();
+      _errorMessage = '';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Kata sandi berhasil diubah. Silakan masuk kembali.')),
+    );
   }
 
   /// Gambar piksel tajam tanpa blur
@@ -677,14 +722,14 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                       ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: _isLoading ? null : _openPasswordReset,
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: const Text(
-                          'Lupa Password?',
+                          'Lupa kata sandi?',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
