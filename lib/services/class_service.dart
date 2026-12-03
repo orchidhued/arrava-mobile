@@ -37,7 +37,7 @@ class ClassService {
   }
 
   static Future<({ClassItem item, String message})> update(
-    int id,
+    String id,
     ClassPayload payload,
   ) async {
     final response = await ApiClient.put(
@@ -47,7 +47,7 @@ class ClassService {
     return _result(response, 'Data kelas diperbarui.');
   }
 
-  static Future<ClassItem> addTeacher(int classId, int teacherId) async {
+  static Future<ClassItem> addTeacher(String classId, String teacherId) async {
     final response = await ApiClient.post(
       ApiConstants.classTeachers(classId),
       body: {'id_guru': teacherId},
@@ -57,7 +57,10 @@ class ClassService {
     );
   }
 
-  static Future<ClassItem> removeTeacher(int classId, int teacherId) async {
+  static Future<ClassItem> removeTeacher(
+    String classId,
+    String teacherId,
+  ) async {
     final response = await ApiClient.delete(
       ApiConstants.classTeacher(classId, teacherId),
     );

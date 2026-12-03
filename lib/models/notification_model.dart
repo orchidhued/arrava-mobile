@@ -10,7 +10,7 @@ class NotificationModel {
   final String waktu;
   final String? actionUrl;
   final String? actionLabel;
-  final int? anakId;
+  final String? anakId;
   final String? namaAnak;
   bool isRead;
 
@@ -44,7 +44,7 @@ class NotificationModel {
       waktu: json['waktu']?.toString() ?? '',
       actionUrl: json['action_url']?.toString(),
       actionLabel: json['action_label']?.toString(),
-      anakId: json['anak_id'] != null ? int.tryParse(json['anak_id'].toString()) : null,
+      anakId: json['anak_id']?.toString(),
       namaAnak: json['nama_anak']?.toString(),
       isRead: json['is_read'] == true,
     );
@@ -81,7 +81,7 @@ class NotificationModel {
     String? waktu,
     String? actionUrl,
     String? actionLabel,
-    int? anakId,
+    String? anakId,
     String? namaAnak,
     bool? isRead,
   }) {
@@ -103,4 +103,3 @@ class NotificationModel {
     );
   }
 }
-

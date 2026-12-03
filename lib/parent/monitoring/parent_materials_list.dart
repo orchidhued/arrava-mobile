@@ -7,9 +7,9 @@ import '../../core/services/launcher_service.dart';
 import '../../core/theme/app_colors.dart';
 
 class ParentMaterialsList extends StatefulWidget {
-  final int? jenjangId;
+  final String? jenjangId;
 
-  const ParentMaterialsList({super.key, required this.jenjangId});
+  const ParentMaterialsList({super.key, required this.jenjangCode});
 
   @override
   State<ParentMaterialsList> createState() => _ParentMaterialsListState();
@@ -21,12 +21,12 @@ class _ParentMaterialsListState extends State<ParentMaterialsList> {
   @override
   void didUpdateWidget(covariant ParentMaterialsList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.jenjangId != oldWidget.jenjangId) _modules = _loadModules();
+    if (widget.jenjangCode != oldWidget.jenjangCode) _modules = _loadModules();
   }
 
   Future<List<ModuleModel>> _loadModules() => ModuleRepository().getModules(
     status: 'published',
-    jenjang: widget.jenjangId,
+    jenjang: widget.jenjangCode,
   );
 
   Future<void> _openMaterial(String url, {required bool isVideo}) async {

@@ -24,7 +24,7 @@ class ParentProfile {
     }
 
     return ParentProfile(
-      name: data['nama']?.toString() ?? '',
+      name: (data['nama_pengguna'] ?? data['nama'])?.toString() ?? '',
       email: data['email']?.toString() ?? '',
       phone: data['nomor_hp']?.toString() ?? '',
       photo: ApiConstants.resolveMediaUrl(data['foto_profil']?.toString()),
@@ -44,14 +44,15 @@ class ParentProfileService {
     required String phone,
     ({Uint8List bytes, String filename})? photo,
   }) async {
-    final fields = {'nama': name, 'email': email, 'nomor_hp': phone};
+    final fields = {'nama_pengguna': name, 'email': email, 'nomor_hp': phone};
     final response = photo == null
         ? await ApiClient.post(ApiConstants.parentProfile, body: fields)
         : await ApiClient.postMultipart(
             ApiConstants.parentProfile,
             fields: fields,
-            photoBytes: photo.bytes,
-            photoFilename: photo.filename,
+            fileBytes: photo.bytes,
+            fileFilename: photo.filename,
+            fileFieldName: 'foto_profil',
           );
     final profile = ParentProfile.fromResponse(response);
     await SecureStorage.write('user_name', profile.name);

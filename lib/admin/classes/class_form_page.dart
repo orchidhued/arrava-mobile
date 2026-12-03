@@ -28,9 +28,9 @@ class _ClassFormPageState extends State<ClassFormPage> {
   String? _optionsError;
 
   ClassItem? _item;
-  int? _jenjangId;
-  int? _levelId;
-  int? _firstTeacherId;
+  String? _jenjangId;
+  String? _levelId;
+  String? _firstTeacherId;
   final Set<int> _days = <int>{};
   DateTime? _validFrom;
   DateTime? _validUntil;
@@ -41,7 +41,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
   bool _isSaving = false;
   String? _error;
 
-  int? _teacherToAdd;
+  String? _teacherToAdd;
   bool _isTeacherBusy = false;
 
   bool get _isEdit => _item != null;
@@ -350,13 +350,13 @@ class _ClassFormPageState extends State<ClassFormPage> {
     return InputDecorator(
       decoration: _decoration('Jenjang'),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
+        child: DropdownButton<String>(
           value: selected,
           isExpanded: true,
           hint: const Text('Pilih jenjang'),
           items: [
             for (final j in options.jenjang)
-              DropdownMenuItem<int>(value: j.id, child: Text(j.name)),
+              DropdownMenuItem<String>(value: j.id, child: Text(j.name)),
           ],
           onChanged: _isSaving
               ? null
@@ -392,7 +392,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
     return InputDecorator(
       decoration: _decoration('Tingkat kelas (peserta mengikuti tingkat ini)'),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
+        child: DropdownButton<String>(
           value: selected,
           isExpanded: true,
           hint: Text(
@@ -404,7 +404,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
           ),
           items: [
             for (final level in levels)
-              DropdownMenuItem<int>(value: level.id, child: Text(level.name)),
+              DropdownMenuItem<String>(value: level.id, child: Text(level.name)),
           ],
           onChanged: _isSaving || _jenjangId == null
               ? null
@@ -423,7 +423,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
     return InputDecorator(
       decoration: _decoration('Guru pertama (wajib)'),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
+        child: DropdownButton<String>(
           value: selected,
           isExpanded: true,
           hint: Text(
@@ -431,7 +431,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
           ),
           items: [
             for (final teacher in teachers)
-              DropdownMenuItem<int>(
+              DropdownMenuItem<String>(
                 value: teacher.id,
                 child: Text(teacher.name),
               ),
@@ -507,7 +507,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
                   decoration: _decoration('Tugaskan guru')
                       .copyWith(isDense: true),
                   child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int>(
+                    child: DropdownButton<String>(
                       value: selectedTeacher,
                       isExpanded: true,
                       isDense: true,
@@ -518,7 +518,7 @@ class _ClassFormPageState extends State<ClassFormPage> {
                       ),
                       items: [
                         for (final t in available)
-                          DropdownMenuItem<int>(
+                          DropdownMenuItem<String>(
                             value: t.id,
                             child: Text(t.name),
                           ),

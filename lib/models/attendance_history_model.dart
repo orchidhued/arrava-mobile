@@ -3,7 +3,7 @@ int _asInt(dynamic value, [int fallback = 0]) =>
 
 /// Satu sesi presensi siswa pada riwayat.
 class HistorySession {
-  final int id;
+  final String id;
   final String title;
 
   /// ditutup | kedaluwarsa | dibuka
@@ -26,8 +26,8 @@ class HistorySession {
         ? Map<String, dynamic>.from(json['kelas'] as Map)
         : <String, dynamic>{};
     return HistorySession(
-      id: _asInt(json['id_sesi']),
-      title: json['judul']?.toString() ?? 'Sesi presensi',
+      id: (json['kode_sesi'] ?? json['id_sesi'])?.toString() ?? '',
+      title: (json['judul_sesi'] ?? json['judul'])?.toString() ?? 'Sesi presensi',
       status: json['status']?.toString() ?? 'kedaluwarsa',
       attendanceCount: _asInt(json['presensi_count']),
       className: kelas['nama']?.toString() ?? 'Kelas',

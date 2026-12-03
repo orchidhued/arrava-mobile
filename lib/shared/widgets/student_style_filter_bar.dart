@@ -10,7 +10,7 @@ const Color kStudentFilterBorder = Color(0xFFDCEFFF);
 bool matchesJenjangFilter(
   String? rawJenjang,
   String selected, {
-  int? idJenjang,
+  dynamic idJenjang,
 }) {
   final sel = selected.trim().toLowerCase();
   if (sel.isEmpty || sel == 'semua' || sel == 'semua jenjang') {
@@ -18,26 +18,31 @@ bool matchesJenjangFilter(
   }
 
   final raw = (rawJenjang ?? '').trim().toLowerCase();
+  final code = idJenjang?.toString().trim().toUpperCase() ?? '';
   if (sel == 'sd') {
-    return idJenjang == 1 ||
+    return code == '1' ||
+        code == 'JNJ-SD' ||
         raw == 'sd' ||
         RegExp(r'\bsd\b').hasMatch(raw);
   }
   if (sel == 'smp') {
-    return idJenjang == 2 ||
+    return code == '2' ||
+        code == 'JNJ-SMP' ||
         raw == 'smp' ||
         RegExp(r'\bsmp\b').hasMatch(raw);
   }
   if (sel == 'sma') {
-    return idJenjang == 3 ||
+    return code == '3' ||
+        code == 'JNJ-SMA' ||
         raw == 'sma' ||
         RegExp(r'\b(sma|smk|ma)\b').hasMatch(raw);
   }
   if (sel == 'umum') {
+    final parsedInt = int.tryParse(code);
     return raw.isEmpty ||
         raw.contains('umum') ||
         raw.contains('perguruan') ||
-        (idJenjang != null && idJenjang > 3);
+        (parsedInt != null && parsedInt > 3);
   }
 
   return raw == sel || raw.contains(sel);

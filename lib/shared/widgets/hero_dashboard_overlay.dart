@@ -71,7 +71,8 @@ class HeroDashboardOverlay extends StatelessWidget {
     final effectiveModulCount =
         modulCount > 0 ? modulCount : (stats?['kursus_aktif'] ?? 0);
     final jenjangName = user?['jenjang']?.toString() ?? 'SD';
-    final studentName = user?['nama']?.toString() ?? 'Siswa Arrava';
+    final studentName =
+        (user?['nama_pengguna'] ?? user?['nama'])?.toString() ?? 'Siswa Arrava';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),

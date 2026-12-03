@@ -29,8 +29,8 @@ class _SplashScreenState extends State<SplashScreen>
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) _openLogin();
       });
-    // Keep startup usable even if the animation cannot load.
-    _timeout = Timer(const Duration(seconds: 8), _openLogin);
+    // Fallback timeout dipercepat ke 3 detik agar pengguna tidak menunggu lama
+    _timeout = Timer(const Duration(seconds: 3), _openLogin);
   }
 
   Future<void> _openLogin() async {
@@ -40,17 +40,20 @@ class _SplashScreenState extends State<SplashScreen>
 
     String? role;
     try {
-      role = await AuthService.restoreRole();
+      role = await AuthService.restoreRole().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => null,
+      );
     } catch (_) {
       // A denied session returns to login while keeping its local token.
     }
     if (!mounted) return;
 
     final destination = switch (role) {
-      '1' => const AdminShell(),
-      '2' => const AdminShell(isTeacher: true),
-      '3' => const DashboardScreen(),
-      '4' => const ParentDashboardScreen(),
+      'PERAN-ADMIN' || '1' => const AdminShell(),
+      'PERAN-GURU' || '2' => const AdminShell(isTeacher: true),
+      'PERAN-SISWA' || '3' => const DashboardScreen(),
+      'PERAN-ORTU' || '4' => const ParentDashboardScreen(),
       _ => null,
     };
     if (destination == null) {
@@ -105,7 +108,30 @@ class _SplashScreenState extends State<SplashScreen>
                 WidgetsBinding.instance.addPostFrameCallback(
                   (_) => _openLogin(),
                 );
-                return const SizedBox.shrink();
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/icon/appIconARRAVA.png',
+                      width: 100,
+                      height: 100,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.school_rounded,
+                        size: 80,
+                        color: Color(0xFF4F46E5),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Color(0xFF4F46E5),
+                      ),
+                    ),
+                  ],
+                );
               },
             ),
           ),

@@ -3,11 +3,11 @@ import '../../core/constants/api_constants.dart';
 import '../../services/dashboard_service.dart';
 
 class LeaderboardScreen extends StatefulWidget {
-  final int? initialJenjangId;
+  final String? initialJenjangKode;
 
   const LeaderboardScreen({
     super.key,
-    this.initialJenjangId,
+    this.initialJenjangKode,
   });
 
   @override
@@ -17,7 +17,7 @@ class LeaderboardScreen extends StatefulWidget {
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   bool _isLoading = true;
   String? _errorMessage;
-  int _selectedJenjangId = 0; // 0 = Semua, 1 = SD, 2 = SMP, 3 = SMA
+  String _selectedJenjangKode = 'all';
 
   List<Map<String, dynamic>> _leaderboard = [];
   Map<String, dynamic>? _myRank;
@@ -28,7 +28,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedJenjangId = widget.initialJenjangId ?? 0;
+    final init = widget.initialJenjangKode?.trim() ?? '';
+    _selectedJenjangKode = init.isNotEmpty ? init : 'all';
     _fetchLeaderboard();
   }
 
@@ -40,7 +41,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
     try {
       final data = await DashboardService.fetchLeaderboard(
-        jenjangId: _selectedJenjangId,
+        jenjangKode: _selectedJenjangKode,
       );
 
       if (mounted) {
@@ -62,10 +63,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
-  void _onSelectJenjang(int jenjangId) {
-    if (_selectedJenjangId == jenjangId) return;
+  void _onSelectJenjang(String jenjangKode) {
+    if (_selectedJenjangKode == jenjangKode) return;
     setState(() {
-      _selectedJenjangId = jenjangId;
+      _selectedJenjangKode = jenjangKode;
     });
     _fetchLeaderboard();
   }
@@ -173,10 +174,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _buildJenjangFilterBar() {
     final filters = [
-      {'id': 0, 'label': 'Semua Jenjang'},
-      {'id': 1, 'label': 'SD'},
-      {'id': 2, 'label': 'SMP'},
-      {'id': 3, 'label': 'SMA'},
+      {'kode': 'all', 'label': 'Semua Jenjang'},
+      {'kode': 'JNJ-SD', 'label': 'SD'},
+      {'kode': 'JNJ-SMP', 'label': 'SMP'},
+      {'kode': 'JNJ-SMA', 'label': 'SMA'},
     ];
 
     return Container(
@@ -187,14 +188,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: filters.map((f) {
-            final id = f['id'] as int;
-            final isSelected = _selectedJenjangId == id;
+            final kode = f['kode'] as String;
+            final isSelected = _selectedJenjangKode == kode;
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilterChip(
                 label: Text(f['label'] as String),
                 selected: isSelected,
-                onSelected: (_) => _onSelectJenjang(id),
+                onSelected: (_) => _onSelectJenjang(kode),
                 selectedColor: _primary,
                 checkmarkColor: Colors.white,
                 showCheckmark: false,
@@ -317,7 +318,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     required double avatarSize,
     bool isChampion = false,
   }) {
-    final nama = student['nama']?.toString() ?? 'Siswa';
+    final nama = (student['nama_pengguna'] ?? student['nama'])?.toString() ?? 'Siswa';
     final pts = student['total_poin']?.toString() ?? '0';
     final photoUrl = ApiConstants.resolveMediaUrl(student['foto_profil']?.toString());
 
@@ -426,7 +427,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _buildRankItem(Map<String, dynamic> item) {
     final rank = item['rank']?.toString() ?? '-';
-    final nama = item['nama']?.toString() ?? 'Siswa';
+    final nama = (item['nama_pengguna'] ?? item['nama'])?.toString() ?? 'Siswa';
     final jenjang = item['jenjang']?.toString() ?? 'SD';
     final tier = item['tier']?.toString() ?? 'Starter';
     final pts = item['total_poin']?.toString() ?? '0';
@@ -572,7 +573,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _buildMyRankBar(Map<String, dynamic> myRank) {
     final rank = myRank['rank']?.toString() ?? '-';
-    final nama = myRank['nama']?.toString() ?? 'Kamu';
+    final nama = (myRank['nama_pengguna'] ?? myRank['nama'])?.toString() ?? 'Kamu';
     final pts = myRank['total_poin']?.toString() ?? '0';
     final tier = myRank['tier']?.toString() ?? 'Starter';
 

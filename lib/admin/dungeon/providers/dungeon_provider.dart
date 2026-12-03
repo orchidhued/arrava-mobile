@@ -96,13 +96,13 @@ class DungeonProvider with ChangeNotifier {
   // AKSI GAMEPLAY ARENA
   // ---------------------------------------------------------------------------
 
-  Future<bool> mulaiPetualangan(int idMapel) async {
+  Future<bool> mulaiPetualangan(String kodeMapel) async {
     _isLoading = true;
     _error = null;
     _safeNotify();
 
     try {
-      final res = await DungeonService.mulaiPetualangan(idMapel);
+      final res = await DungeonService.mulaiPetualangan(kodeMapel);
       final Map<String, dynamic> sesi = res['sesi'] is Map
           ? Map<String, dynamic>.from(res['sesi'] as Map)
           : <String, dynamic>{};
@@ -111,11 +111,11 @@ class DungeonProvider with ChangeNotifier {
           : null;
 
       _soalAktif = soal;
-      _nyawa = (sesi['nyawa_tersisa'] as num?)?.toInt() ?? 3;
-      _lantai = (sesi['lantai_tertinggi'] as num?)?.toInt() ?? 1;
-      _skor = (sesi['skor_dungeon'] as num?)?.toInt() ?? 0;
+      _nyawa = ((sesi['sisa_nyawa'] ?? sesi['nyawa_tersisa'] ?? soal?['sisa_nyawa']) as num?)?.toInt() ?? 3;
+      _lantai = ((sesi['lantai_tertinggi'] ?? soal?['lantai']) as num?)?.toInt() ?? 1;
+      _skor = ((sesi['skor_dungeon'] ?? soal?['skor_dungeon']) as num?)?.toInt() ?? 0;
       _combo = (sesi['combo'] as num?)?.toInt() ?? 0;
-      _multiplier = (sesi['multiplier'] as num?)?.toDouble() ?? 1.0;
+      _multiplier = ((soal?['multiplier'] ?? sesi['pengali_akhir'] ?? sesi['multiplier']) as num?)?.toDouble() ?? 1.0;
       return true;
     } catch (e) {
       _error = _cleanError(e);
@@ -127,7 +127,7 @@ class DungeonProvider with ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> jawabSoal({
-    required int idMapel,
+    required String kodeMapel,
     required dynamic jawaban,
   }) async {
     if (_isSubmitting || _soalAktif == null) return {};
@@ -136,10 +136,11 @@ class DungeonProvider with ChangeNotifier {
     _safeNotify();
 
     try {
-      final int idSoal = (_soalAktif!['id_soal'] as num?)?.toInt() ?? 0;
+      final String kodeSoal =
+          (_soalAktif!['kode_soal'] ?? _soalAktif!['id_soal'])?.toString() ?? '';
       final hasil = await DungeonService.jawabSoal(
-        idMapel: idMapel,
-        idSoal: idSoal,
+        kodeMapel: kodeMapel,
+        kodeSoal: kodeSoal,
         jawaban: jawaban,
       );
 
@@ -147,7 +148,7 @@ class DungeonProvider with ChangeNotifier {
           ? Map<String, dynamic>.from(hasil['status_sesi'] as Map)
           : null;
 
-      final int sisaNyawa = (statusSesi?['nyawa'] as num?)?.toInt()
+      final int sisaNyawa = ((statusSesi?['sisa_nyawa'] ?? statusSesi?['nyawa']) as num?)?.toInt()
           ?? (hasil['nyawa_tersisa'] as num?)?.toInt()
           ?? _nyawa;
       final int skorTotal = (statusSesi?['skor_dungeon'] as num?)?.toInt()
@@ -183,9 +184,9 @@ class DungeonProvider with ChangeNotifier {
     }
   }
 
-  Future<void> selesaiPetualangan(int idMapel) async {
+  Future<void> selesaiPetualangan(String kodeMapel) async {
     try {
-      await DungeonService.selesaiPetualangan(idMapel);
+      await DungeonService.selesaiPetualangan(kodeMapel);
     } catch (_) {}
   }
 }

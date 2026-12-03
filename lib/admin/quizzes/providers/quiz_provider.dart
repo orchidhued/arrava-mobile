@@ -70,8 +70,8 @@ class QuizProvider with ChangeNotifier {
   Future<void> fetchQuizzes({
     String? search,
     String? status,
-    int? jenjang,
-    int? mapel,
+    String? jenjang,
+    String? mapel,
   }) async {
     final requestId = ++_listRequestId;
 
@@ -100,7 +100,7 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchMapels({int? jenjang}) async {
+  Future<void> fetchMapels({String? jenjang}) async {
     try {
       final result = await _repository.getMapels(jenjang: jenjang);
       _mapels = result;
@@ -110,7 +110,7 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchTingkatKelas({int? jenjang}) async {
+  Future<void> fetchTingkatKelas({String? jenjang}) async {
     try {
       final result = await _repository.getTingkatKelas(jenjang: jenjang);
       _tingkatKelasList = result;
@@ -120,7 +120,7 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchQuizById(int id) async {
+  Future<void> fetchQuizById(String id) async {
     await _run(() async {
       _selectedQuiz = await _repository.getQuizById(id);
     });
@@ -133,7 +133,7 @@ class QuizProvider with ChangeNotifier {
     });
   }
 
-  Future<bool> updateQuiz(int id, Map<String, dynamic> data) {
+  Future<bool> updateQuiz(String id, Map<String, dynamic> data) {
     return _run(() async {
       final updated = await _repository.updateQuiz(id, data);
       _quizzes = [
@@ -143,7 +143,7 @@ class QuizProvider with ChangeNotifier {
     });
   }
 
-  Future<bool> deleteQuiz(int id) async {
+  Future<bool> deleteQuiz(String id) async {
     try {
       await _repository.deleteQuiz(id);
       _quizzes = _quizzes.where((q) => q.idQuiz != id).toList();
@@ -158,7 +158,7 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> verifyToken(int id, String token) async {
+  Future<bool> verifyToken(String id, String token) async {
     _isLoading = true;
     _error = null;
     _safeNotify();
@@ -175,7 +175,10 @@ class QuizProvider with ChangeNotifier {
     }
   }
 
-  Future<QuizSubmissionResult?> submitQuiz(int id, Map<int, dynamic> answers) async {
+  Future<QuizSubmissionResult?> submitQuiz(
+    String id,
+    Map<String, dynamic> answers,
+  ) async {
     _isLoading = true;
     _error = null;
     _safeNotify();

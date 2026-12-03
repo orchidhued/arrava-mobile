@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../children/parent_student_fields.dart';
 import '../monitoring/parent_monitoring_menu.dart';
 import '../widgets/parent_feature_card.dart';
 import '../widgets/parent_result_cards.dart';
@@ -28,6 +29,7 @@ class ParentHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final childName = selectedStudent?.studentName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -41,14 +43,15 @@ class ParentHomePage extends StatelessWidget {
         const SizedBox(height: 14),
         childCard,
         const SizedBox(height: 18),
-        // 3. STATS MONITORING ANANDA (LIVE METRICS)
         if (selectedStudent != null) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
-                  'Perkembangan Belajar Ananda',
+                  childName == null
+                      ? 'Perkembangan Belajar'
+                      : 'Perkembangan Belajar $childName',
                   style: GoogleFonts.nunitoSans(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -92,14 +95,15 @@ class ParentHomePage extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        // 4. RIWAYAT KUIS TERBARU ANANDA
         if (activities.isNotEmpty) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
-                  'Riwayat Evaluasi & Kuis Ananda',
+                  childName == null
+                      ? 'Riwayat Evaluasi & Kuis'
+                      : 'Riwayat Evaluasi & Kuis $childName',
                   style: GoogleFonts.nunitoSans(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -123,7 +127,6 @@ class ParentHomePage extends StatelessWidget {
           const SizedBox(height: 22),
         ],
 
-        // 5. PENCAPAIAN & LENCANA ANANDA
         if (achievements.isNotEmpty) ...[
           Text(
             'Pencapaian & Lencana Prestasi',
@@ -205,7 +208,9 @@ class ParentHomePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Dampingi Proses Belajar Ananda',
+                childName == null
+                    ? 'Dampingi Proses Belajar Anak'
+                    : 'Dampingi Proses Belajar $childName',
                 style: GoogleFonts.nunitoSans(
                   color: Colors.white,
                   fontSize: 17,
@@ -248,7 +253,7 @@ class ParentHomePage extends StatelessWidget {
               color: const Color(0xFF2563EB),
               bgColor: const Color(0xFFEFF6FF),
               title: 'Materi Modul',
-              subtitle: 'Akses modul & bahan ajar ananda',
+              subtitle: 'Akses modul & bahan ajar',
               onTap: selectedStudent == null
                   ? null
                   : () => onOpenMonitoring(ParentMonitoringMenu.materials),
@@ -335,7 +340,7 @@ class ParentHomePage extends StatelessWidget {
                 '2. Berikan apresiasi saat anak berhasil menyelesaikan latihan soal dan meraih lencana baru.',
               ),
               _buildTipItem(
-                '3. Jika ada materi yang belum tuntas, bantu ananda mengulang video pembelajaran di menu Materi Belajar.',
+                '3. Jika ada materi yang belum tuntas, bantu anak mengulang video pembelajaran di menu Materi Belajar.',
               ),
             ],
           ),

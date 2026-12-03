@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/student_style_filter_bar.dart';
 import '../quizzes/providers/quiz_provider.dart';
 import 'models/module_model.dart';
+import 'module_detail_page.dart';
 import 'providers/module_provider.dart';
 
 class ModulePage extends StatelessWidget {
@@ -136,11 +137,13 @@ class _ModulePageContentState extends State<_ModulePageContent> {
 
       final isVideo =
           m.isVideo ||
-          m.idTipeModul == 1 ||
+          m.idTipeModul == 'MDL-VIDEO' ||
+          m.idTipeModul == '1' ||
           (m.namaTipe?.toLowerCase().contains('video') ?? false);
       final isPdf =
           m.isPdf ||
-          m.idTipeModul == 2 ||
+          m.idTipeModul == 'MDL-PDF' ||
+          m.idTipeModul == '2' ||
           (m.namaTipe?.toLowerCase().contains('pdf') ?? false);
 
       final bool matchPrimary;
@@ -529,134 +532,212 @@ class _ModulePageContentState extends State<_ModulePageContent> {
   }
 
   Widget _buildModuleCard(ModuleModel module) {
-    final isVideo = module.isVideo || module.idTipeModul == 1;
+    final isVideo =
+        module.isVideo ||
+        module.idTipeModul == 'MDL-VIDEO' ||
+        module.idTipeModul == '1';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadow3D,
-            offset: Offset(0, 4),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildModuleCover(module, isVideo),
-
-          const SizedBox(height: 14),
-
-          Row(
-            children: [
-              _buildStatusBadge(module.progressModul ?? 'Tersedia'),
-
-              const Spacer(),
-
-              if (module.tipeFile != null)
-                Text(
-                  module.tipeFile!.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
+        onTap: () async {
+          final provider = context.read<ModuleProvider>();
+          final updated = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  ModuleDetailPage.fromModel(module, provider: provider),
+            ),
+          );
+          if (updated == true && context.mounted) {
+            await provider.fetchModules();
+          }
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border, width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.shadow3D,
+                offset: Offset(0, 4),
+                blurRadius: 0,
+              ),
             ],
           ),
-
-          const SizedBox(height: 10),
-
-          Text(
-            module.judulModul,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF111827),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildModuleCover(module, isVideo),
+
+              const SizedBox(height: 14),
+
               Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.tag, size: 16, color: Colors.grey.shade500),
-                  const SizedBox(width: 5),
-                  Text(
-                    'ID Modul: ${module.idModul}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
+                  _buildStatusBadge(module.progressModul ?? 'Tersedia'),
+
+                  const Spacer(),
+
+                  if (module.tipeFile != null)
+                    Text(
+                      module.tipeFile!.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
                 ],
               ),
-              if (module.namaJenjang != null &&
-                  module.namaJenjang!.trim().isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
-                  ),
-                  child: Text(
-                    '🎓 ${module.namaJenjang}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF15803D),
-                    ),
-                  ),
+
+              const SizedBox(height: 10),
+
+              Text(
+                module.judulModul,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF111827),
                 ),
-              if (module.namaMapel != null &&
-                  module.namaMapel!.trim().isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+              ),
+
+              const SizedBox(height: 8),
+
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.tag, size: 16, color: Colors.grey.shade500),
+                      const SizedBox(width: 5),
+                      Text(
+                        'ID Modul: ${module.idModul}',
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    '📖 ${module.namaMapel}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1D4ED8),
+                  if (module.namaJenjang != null &&
+                      module.namaJenjang!.trim().isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: Text(
+                        '🎓 ${module.namaJenjang}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              if (module.namaPembuat != null &&
-                  module.namaPembuat!.trim().isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Text(
-                    '👤 ${module.namaPembuat}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF475569),
+                  if (module.namaMapel != null &&
+                      module.namaMapel!.trim().isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Text(
+                        '📖 ${module.namaMapel}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
                     ),
-                  ),
+                  if (module.namaPembuat != null &&
+                      module.namaPembuat!.trim().isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Text(
+                        '👤 ${module.namaPembuat}',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: 10),
+
+              // Baris Statistik Siswa Membuka & Menyelesaikan
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.visibility_outlined, size: 14, color: Color(0xFF0284C7)),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${module.jumlahSiswaBuka} Membuka',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0369A1),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(width: 1, height: 14, color: const Color(0xFFCBD5E1)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_outline_rounded, size: 14, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              '${module.jumlahSiswaSelesai} Selesai',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF15803D),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1,7 +1,17 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'models/module_model.dart';
+import 'providers/module_provider.dart';
+
 class AddModulePage extends StatefulWidget {
-  const AddModulePage({super.key});
+  final ModuleModel? moduleToEdit;
+  final ModuleProvider? moduleProvider;
+
+  const AddModulePage({super.key, this.moduleToEdit, this.moduleProvider})
+    : assert(moduleToEdit == null || moduleProvider != null);
 
   @override
   State<AddModulePage> createState() => _AddModulePageState();
@@ -29,10 +39,62 @@ class _AddModulePageState extends State<AddModulePage> {
   String _level = 'SD';
   String? _materialFile;
   String? _coverFile;
+  PlatformFile? _selectedPdfFile;
+  Uint8List? _selectedPdfBytes;
+  bool _isSaving = false;
 
   final List<String> _moduleTypes = ['Video Belajar', 'PDF / Dokumen'];
 
   final List<String> _levels = ['SD', 'SMP', 'SMA/K'];
+
+  bool get _isEditing => widget.moduleToEdit != null;
+
+  bool get _isVideoModule {
+    final module = widget.moduleToEdit;
+    if (module == null) return _moduleType == _moduleTypes.first;
+
+    switch (module.idTipeModul?.toUpperCase()) {
+      case 'MDL-VIDEO':
+      case '1':
+        return true;
+      case 'MDL-PDF':
+      case '2':
+        return false;
+    }
+
+    final material = module.fileMateri?.toLowerCase() ?? '';
+    final typeInfo = '${module.namaTipe ?? ''} ${module.tipeFile ?? ''}'
+        .toLowerCase();
+    if (module.isPdf ||
+        typeInfo.contains('pdf') ||
+        typeInfo.contains('dokumen') ||
+        typeInfo.contains('document') ||
+        typeInfo.contains('ppt') ||
+        material.endsWith('.pdf') ||
+        material.endsWith('.ppt') ||
+        material.endsWith('.pptx')) {
+      return false;
+    }
+    if (module.isVideo ||
+        module.youtubeId != null ||
+        typeInfo.contains('video') ||
+        typeInfo.contains('stream')) {
+      return true;
+    }
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final module = widget.moduleToEdit;
+    if (module == null) return;
+
+    _titleController.text = module.judulModul;
+    _urlController.text = _initialVideoUrl(module);
+    _moduleType = _isVideoModule ? _moduleTypes.first : _moduleTypes.last;
+    _level = _levelLabel(module);
+  }
 
   @override
   void dispose() {
@@ -47,6 +109,61 @@ class _AddModulePageState extends State<AddModulePage> {
       ..showSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
+  }
+
+  String _levelLabel(ModuleModel module) {
+    final value = '${module.namaJenjang ?? ''} ${module.idJenjang ?? ''}'
+        .toLowerCase();
+    if (value.contains('smp') ||
+        value.contains('jnj-smp') ||
+        value.endsWith(' 2')) {
+      return 'SMP';
+    }
+    if (value.contains('sma') ||
+        value.contains('smk') ||
+        value.contains('jnj-sma') ||
+        value.endsWith(' 3')) {
+      return 'SMA/K';
+    }
+    return 'SD';
+  }
+
+  String _initialVideoUrl(ModuleModel module) {
+    final candidates = [
+      module.youtubeId != null ? module.videoPlayUrl : null,
+      module.fileUrl,
+      module.fileMateri,
+    ];
+    for (final candidate in candidates) {
+      final value = candidate?.trim();
+      if (value == null || value.isEmpty) continue;
+      final uri = Uri.tryParse(value);
+      if (uri != null &&
+          (uri.scheme == 'http' || uri.scheme == 'https') &&
+          uri.host.isNotEmpty &&
+          !_isStoredFilePath(uri.path)) {
+        return value;
+      }
+    }
+    return '';
+  }
+
+  bool _isStoredFilePath(String path) {
+    final normalizedPath = path.toLowerCase();
+    return normalizedPath.contains('/storage/') ||
+        normalizedPath.endsWith('.mp4') ||
+        normalizedPath.endsWith('.pdf') ||
+        normalizedPath.endsWith('.ppt') ||
+        normalizedPath.endsWith('.pptx');
+  }
+
+  String _fileDisplayName(String? value) {
+    if (value == null || value.trim().isEmpty) return 'Belum ada file PDF';
+    final uri = Uri.tryParse(value.trim());
+    final path = uri != null && uri.pathSegments.isNotEmpty
+        ? uri.pathSegments.last
+        : value.trim().split(RegExp(r'[/\\]')).last;
+    return Uri.decodeComponent(path);
   }
 
   @override
@@ -72,13 +189,19 @@ class _AddModulePageState extends State<AddModulePage> {
                     const SizedBox(height: 16),
                     _buildLevelCard(),
                     const SizedBox(height: 16),
-                    _buildUploadCard(),
-                    const SizedBox(height: 16),
-                    _buildDividerText(),
-                    const SizedBox(height: 16),
-                    _buildUrlCard(),
-                    const SizedBox(height: 16),
-                    _buildCoverCard(),
+                    if (!_isEditing) ...[
+                      _buildUploadCard(),
+                      const SizedBox(height: 16),
+                      _buildDividerText(),
+                      const SizedBox(height: 16),
+                      _buildUrlCard(),
+                    ] else ...[
+                      _buildEditMaterialCard(),
+                    ],
+                    if (!_isEditing) ...[
+                      const SizedBox(height: 16),
+                      _buildCoverCard(),
+                    ],
                     const SizedBox(height: 16),
                     _buildAnnouncementCard(),
                   ],
@@ -115,14 +238,14 @@ class _AddModulePageState extends State<AddModulePage> {
               tooltip: 'Kembali',
             ),
             const SizedBox(width: 2),
-            const Expanded(
+            Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Tambah Modul',
-                    style: TextStyle(
+                    _isEditing ? 'Edit Modul' : 'Tambah Modul',
+                    style: const TextStyle(
                       fontSize: 16,
                       height: 1.25,
                       fontWeight: FontWeight.w600,
@@ -130,8 +253,10 @@ class _AddModulePageState extends State<AddModulePage> {
                     ),
                   ),
                   Text(
-                    'Draft Otomatis Tersimpan',
-                    style: TextStyle(
+                    _isEditing
+                        ? 'Perbarui informasi modul'
+                        : 'Draft Otomatis Tersimpan',
+                    style: const TextStyle(
                       fontSize: 11,
                       height: 1.25,
                       fontWeight: FontWeight.w500,
@@ -177,22 +302,28 @@ class _AddModulePageState extends State<AddModulePage> {
 
   Widget _buildIntroCard() {
     return _card(
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Informasi Modul Baru',
-            style: TextStyle(
+            _isEditing ? 'Perbarui Informasi Modul' : 'Informasi Modul Baru',
+            style: const TextStyle(
               fontSize: 18,
               height: 1.35,
               fontWeight: FontWeight.w600,
               color: text,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
-            'Formulir ini digunakan oleh admin untuk menambahkan modul baru ke sistem pembelajaran sekolah dan madrasah.',
-            style: TextStyle(fontSize: 14, height: 1.45, color: textSecondary),
+            _isEditing
+                ? 'Ubah informasi modul pembelajaran, lalu simpan perubahan.'
+                : 'Formulir ini digunakan oleh admin untuk menambahkan modul baru ke sistem pembelajaran sekolah dan madrasah.',
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: textSecondary,
+            ),
           ),
         ],
       ),
@@ -272,6 +403,78 @@ class _AddModulePageState extends State<AddModulePage> {
   }
 
   Widget _buildTypeCard() {
+    if (_isEditing) {
+      final type = _isVideoModule ? _moduleTypes.first : _moduleTypes.last;
+      final isVideo = _isVideoModule;
+      return _card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Jenis Modul',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              height: 70,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isVideo
+                        ? Icons.smart_display_outlined
+                        : Icons.description_outlined,
+                    size: 20,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          type,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isVideo ? 'MP4, Stream' : 'E-book & Catatan',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withValues(alpha: .8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.lock_outline, size: 18, color: Colors.white),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Jenis modul mengikuti data yang sudah tersimpan dan tidak dapat diubah saat mengedit.',
+              style: TextStyle(fontSize: 11, color: textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,6 +765,127 @@ class _AddModulePageState extends State<AddModulePage> {
     );
   }
 
+  Widget _buildEditMaterialCard() {
+    final module = widget.moduleToEdit!;
+    final isVideo = _isVideoModule;
+    final existingPdf = _fileDisplayName(module.fileMateri ?? module.fileUrl);
+
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isVideo ? 'Tautan Video' : 'Berkas PDF',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: text,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: surfaceLow,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: isVideo
+                ? TextField(
+                    controller: _urlController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      hintText: 'https://www.youtube.com/watch?v=...',
+                      prefixIcon: Icon(Icons.link, color: primary),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
+                  )
+                : Row(
+                    children: [
+                      const Icon(Icons.picture_as_pdf_outlined, color: primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _selectedPdfFile?.name ?? existingPdf,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _isSaving ? null : _pickPdf,
+                        child: Text(
+                          _selectedPdfFile == null ? 'Pilih PDF' : 'Ganti',
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.info_outline, size: 14, color: textSecondary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  isVideo
+                      ? 'Tautan baru akan menggantikan tautan video sebelumnya setelah disimpan.'
+                      : 'PDF baru akan menggantikan berkas sebelumnya setelah disimpan.',
+                  style: const TextStyle(fontSize: 11, color: textSecondary),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickPdf() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+      );
+      if (files.isEmpty) return;
+      if (files.length > 1) {
+        _showMessage('Pilih satu berkas PDF saja.');
+        return;
+      }
+      final file = files.single;
+
+      if (file.extension?.toLowerCase() != 'pdf') {
+        _showMessage('Pilih berkas dengan format PDF.');
+        return;
+      }
+      final fileSize = await file.length();
+      if (fileSize == null) {
+        _showMessage('Ukuran berkas PDF tidak dapat dibaca.');
+        return;
+      }
+      if (fileSize > 50 * 1024 * 1024) {
+        _showMessage('Ukuran PDF maksimal 50 MB.');
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _selectedPdfFile = file;
+        _selectedPdfBytes = bytes;
+      });
+    } catch (error) {
+      _showMessage('Gagal memilih PDF: $error');
+    }
+  }
+
   void _showMaterialPicker() {
     showModalBottomSheet(
       context: context,
@@ -825,9 +1149,7 @@ class _AddModulePageState extends State<AddModulePage> {
               child: SizedBox(
                 height: 42,
                 child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
+                  onPressed: _isSaving ? null : () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
                     backgroundColor: surfaceLow,
                     foregroundColor: text,
@@ -852,11 +1174,36 @@ class _AddModulePageState extends State<AddModulePage> {
               child: SizedBox(
                 height: 42,
                 child: ElevatedButton.icon(
-                  onPressed: _publishModule,
-                  icon: const Icon(Icons.publish_outlined, size: 17),
-                  label: const Text(
-                    'Terbitkan Modul',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  onPressed: _isSaving
+                      ? null
+                      : _isEditing
+                      ? _saveModuleChanges
+                      : _publishModule,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          _isEditing
+                              ? Icons.save_outlined
+                              : Icons.publish_outlined,
+                          size: 17,
+                        ),
+                  label: Text(
+                    _isSaving
+                        ? 'Menyimpan...'
+                        : _isEditing
+                        ? 'Simpan Perubahan'
+                        : 'Terbitkan Modul',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryContainer,
@@ -878,6 +1225,69 @@ class _AddModulePageState extends State<AddModulePage> {
 
   void _publishModule() {
     _showMessage('Modul siap diterbitkan.');
+  }
+
+  Future<void> _saveModuleChanges() async {
+    final module = widget.moduleToEdit!;
+    final provider = widget.moduleProvider!;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      _showMessage('Judul modul wajib diisi.');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final originalLevel = _levelLabel(module);
+    final jenjangCode = _level == originalLevel
+        ? module.idJenjang
+        : switch (_level) {
+            'SD' => 'JNJ-SD',
+            'SMP' => 'JNJ-SMP',
+            _ => 'JNJ-SMA',
+          };
+    final enteredUrl = _urlController.text.trim();
+    final selectedPdf = _selectedPdfFile;
+    final data = <String, dynamic>{
+      'judul_modul': title,
+      'kode_tipe_modul':
+          module.idTipeModul ?? (_isVideoModule ? 'MDL-VIDEO' : 'MDL-PDF'),
+      'kode_jenjang': jenjangCode,
+      'kode_tingkat_kelas': module.idTingkatKelas,
+      'kode_mapel': module.idMapel,
+      'berkas_materi': selectedPdf != null
+          ? null
+          : _isVideoModule && enteredUrl.isNotEmpty
+          ? enteredUrl
+          : module.fileMateri,
+      'file_url': _isVideoModule
+          ? (enteredUrl.isEmpty ? null : enteredUrl)
+          : selectedPdf != null
+          ? null
+          : module.fileUrl,
+      'tipe_berkas': module.tipeFile,
+      'foto_modul': module.fotoModul,
+      'status_modul': module.progressModul,
+      'poin_modul': module.poinModul,
+      'kkm_kuis': module.kkmQuiz,
+    };
+    final saved = selectedPdf == null
+        ? await provider.updateModule(module.idModul, data)
+        : await provider.updateModuleWithPdf(
+            module.idModul,
+            data,
+            pdfBytes: _selectedPdfBytes!,
+            filename: selectedPdf.name,
+          );
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (!saved) {
+      _showMessage(provider.error ?? 'Gagal menyimpan perubahan modul.');
+      return;
+    }
+
+    _showMessage('Perubahan modul berhasil disimpan.');
+    Navigator.pop(context, true);
   }
 
   Widget _buildAnnouncementCard() {

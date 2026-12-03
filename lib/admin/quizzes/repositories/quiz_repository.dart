@@ -9,14 +9,14 @@ class QuizRepository {
   Future<List<QuizModel>> getQuizzes({
     String? search,
     String? status,
-    int? jenjang,
-    int? mapel,
+    String? jenjang,
+    String? mapel,
   }) async {
     final queryParams = <String, String>{};
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
-    if (jenjang != null) queryParams['jenjang'] = jenjang.toString();
-    if (mapel != null) queryParams['mapel'] = mapel.toString();
+    if (jenjang != null && jenjang.isNotEmpty) queryParams['jenjang'] = jenjang;
+    if (mapel != null && mapel.isNotEmpty) queryParams['mapel'] = mapel;
 
     final response = await _service.fetchQuizzes(queryParams: queryParams);
     final data = response['data'] as List?;
@@ -24,17 +24,17 @@ class QuizRepository {
     return data.map((e) => QuizModel.fromJson(e)).toList();
   }
 
-  Future<List<MapelModel>> getMapels({int? jenjang}) async {
+  Future<List<MapelModel>> getMapels({String? jenjang}) async {
     final queryParams = <String, String>{};
-    if (jenjang != null) queryParams['jenjang'] = jenjang.toString();
+    if (jenjang != null && jenjang.isNotEmpty) queryParams['jenjang'] = jenjang;
     return await _service.fetchMapelModels(queryParams: queryParams);
   }
 
-  Future<List<TingkatKelasModel>> getTingkatKelas({int? jenjang}) async {
+  Future<List<TingkatKelasModel>> getTingkatKelas({String? jenjang}) async {
     return await _service.fetchTingkatKelasModels(jenjang: jenjang);
   }
 
-  Future<QuizModel> getQuizById(int id) async {
+  Future<QuizModel> getQuizById(String id) async {
     final response = await _service.fetchQuizById(id);
     return QuizModel.fromJson(response['data']);
   }
@@ -44,21 +44,24 @@ class QuizRepository {
     return QuizModel.fromJson(response['data']);
   }
 
-  Future<QuizModel> updateQuiz(int id, Map<String, dynamic> data) async {
+  Future<QuizModel> updateQuiz(String id, Map<String, dynamic> data) async {
     final response = await _service.updateQuiz(id, data);
     return QuizModel.fromJson(response['data']);
   }
 
-  Future<void> deleteQuiz(int id) async {
+  Future<void> deleteQuiz(String id) async {
     await _service.deleteQuiz(id);
   }
 
-  Future<bool> verifyToken(int id, String token) async {
+  Future<bool> verifyToken(String id, String token) async {
     final response = await _service.verifyToken(id, token);
     return response['data']?['valid'] == true;
   }
 
-  Future<QuizSubmissionResult> submitQuiz(int id, Map<int, dynamic> answers) async {
+  Future<QuizSubmissionResult> submitQuiz(
+    String id,
+    Map<String, dynamic> answers,
+  ) async {
     final response = await _service.submitQuiz(id, answers);
     return QuizSubmissionResult.fromJson(response['data']);
   }

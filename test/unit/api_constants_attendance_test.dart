@@ -9,14 +9,17 @@ void main() {
 
     test('absensi mentor (admin)', () {
       expect(ApiConstants.mentorSessions, '/attendance/sessions');
-      expect(ApiConstants.mentorSession(5), '/attendance/sessions/5');
       expect(
-        ApiConstants.mentorSessionReport(5),
-        '/attendance/sessions/5/report',
+        ApiConstants.mentorSession('SES-0005'),
+        '/attendance/sessions/SES-0005',
       );
       expect(
-        ApiConstants.mentorSessionClose(5),
-        '/attendance/sessions/5/close',
+        ApiConstants.mentorSessionReport('SES-0005'),
+        '/attendance/sessions/SES-0005/report',
+      );
+      expect(
+        ApiConstants.mentorSessionClose('SES-0005'),
+        '/attendance/sessions/SES-0005/close',
       );
     });
 
@@ -28,9 +31,12 @@ void main() {
     test('kelas berjadwal (admin)', () {
       expect(ApiConstants.classes, '/kelas');
       expect(ApiConstants.classOptions, '/kelas/options');
-      expect(ApiConstants.classById(3), '/kelas/3');
-      expect(ApiConstants.classTeachers(3), '/kelas/3/guru');
-      expect(ApiConstants.classTeacher(3, 9), '/kelas/3/guru/9');
+      expect(ApiConstants.classById('KLS-03'), '/kelas/KLS-03');
+      expect(ApiConstants.classTeachers('KLS-03'), '/kelas/KLS-03/guru');
+      expect(
+        ApiConstants.classTeacher('KLS-03', 'PGN-0009'),
+        '/kelas/KLS-03/guru/PGN-0009',
+      );
     });
   });
 }

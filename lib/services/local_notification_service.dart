@@ -18,6 +18,8 @@ class LocalNotificationService {
     await _notificationsPlugin.initialize(settings: settings);
   }
 
+  static Future<void> init() => requestPermission();
+
   static Future<void> requestPermission() async {
     try {
       await (_initialization ??= _initialize());

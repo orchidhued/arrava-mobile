@@ -2,11 +2,17 @@ class ApiConstants {
   // Jika di Web / Chrome, atau di Android via USB adb reverse (adb reverse tcp:8000 tcp:8000): gunakan 127.0.0.1
   // Jika di Android via Wi-Fi langsung: gunakan IP Wi-Fi PC (192.168.18.4)
   static String get baseUrl {
+<<<<<<< HEAD
     //return 'https://arrava.my.id/api';
+=======
+    // return 'https://arrava.my.id/api';
+>>>>>>> f9576f9d6ea0a5919f46a20ad856529b598825dd
     return 'http://127.0.0.1:8000/api';
   }
 
   static const String login = '/login';
+  static const String loginOtp = '/login/otp';
+  static const String loginOtpResend = '/login/otp/kirim-ulang';
   static const String passwordReset = '/lupa-password';
   static const String logout = '/logout';
   static const String me = '/me';
@@ -14,8 +20,8 @@ class ApiConstants {
   static const String quizzes = '/quizzes';
   static const String mapel = '/mapel';
   static const String tingkatKelas = '/tingkat-kelas';
-  static String tingkatKelasByJenjang(int jenjangId) =>
-      '/tingkat-kelas/$jenjangId';
+  static String tingkatKelasByJenjang(String jenjangKode) =>
+      '/tingkat-kelas/$jenjangKode';
   static const String studentDashboard = '/student/dashboard';
   static const String studentProfile = '/student/profile';
   static const String studentHeroTheme = '/student/hero-theme';
@@ -37,25 +43,30 @@ class ApiConstants {
   static const String bankSoalData = '/soal/bank-data';
   static const String copyToBank = '/soal/copy-to-bank';
   static const String assignToQuiz = '/soal/assign-to-quiz';
-  static String deleteSoal(int id) => '/soal/$id';
-  static String attendanceRecap(int sessionId) => '/sesi/$sessionId/rekap';
+  static String deleteSoal(String kodeSoal) => '/soal/$kodeSoal';
+  static String attendanceRecap(String sessionId) => '/sesi/$sessionId/rekap';
+  static String attendanceUpdateStudentStatus(
+    String sessionId,
+    String studentId,
+  ) => '/sesi/$sessionId/siswa/$studentId/status';
 
-  static String attendanceScan(int sessionId) => '/$sessionId/scan';
+  static String attendanceScan(String sessionId) => '/$sessionId/scan';
 
   static const String attendanceHistory = '/sesi-riwayat';
   static const String mentorSessions = '/attendance/sessions';
-  static String mentorSession(int id) => '/attendance/sessions/$id';
-  static String mentorSessionReport(int id) =>
+  static String mentorSession(String id) => '/attendance/sessions/$id';
+  static String mentorSessionReport(String id) =>
       '/attendance/sessions/$id/report';
-  static String mentorSessionClose(int id) => '/attendance/sessions/$id/close';
+  static String mentorSessionClose(String id) =>
+      '/attendance/sessions/$id/close';
   static const String mentorCheckIn = '/attendance/check-in';
   static const String mentorMyRecords = '/attendance/my-records';
 
   static const String classes = '/kelas';
   static const String classOptions = '/kelas/options';
-  static String classById(int id) => '/kelas/$id';
-  static String classTeachers(int id) => '/kelas/$id/guru';
-  static String classTeacher(int id, int teacherId) =>
+  static String classById(String id) => '/kelas/$id';
+  static String classTeachers(String id) => '/kelas/$id/guru';
+  static String classTeacher(String id, String teacherId) =>
       '/kelas/$id/guru/$teacherId';
 
   /// Memformat URL gambar atau media agar dapat diakses dari Web maupun HP fisik Android.

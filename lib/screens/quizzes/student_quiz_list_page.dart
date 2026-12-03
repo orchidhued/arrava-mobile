@@ -27,8 +27,8 @@ class _StudentQuizListPageState extends State<StudentQuizListPage> {
   String _selectedStatusFilter =
       'Semua'; // 'Semua', 'Belum Dikerjakan', 'Lulus', 'Belum Lulus'
   String _selectedMapel = 'Semua Mapel';
-  int? _userJenjangId;
-  Set<int> _activeDraftQuizIds = {};
+  String? _userJenjangId;
+  Set<String> _activeDraftQuizIds = {};
 
   @override
   void initState() {
@@ -41,7 +41,10 @@ class _StudentQuizListPageState extends State<StudentQuizListPage> {
   Future<void> _loadQuizzes() async {
     final jenjangStr = await AuthService.getJenjang();
     if (!mounted) return;
-    final parsedJenjangId = int.tryParse(jenjangStr ?? '');
+    final parsedJenjangId =
+        (jenjangStr != null && jenjangStr.trim().isNotEmpty)
+            ? jenjangStr.trim()
+            : null;
     if (_userJenjangId != parsedJenjangId) {
       setState(() => _userJenjangId = parsedJenjangId);
     }
@@ -55,7 +58,7 @@ class _StudentQuizListPageState extends State<StudentQuizListPage> {
 
   Future<void> _checkDrafts() async {
     final quizzes = context.read<QuizProvider>().quizzes;
-    final Set<int> drafts = {};
+    final Set<String> drafts = {};
     for (final q in quizzes) {
       final hasDraft = await PreferencesService.hasQuizDraft(q.idQuiz);
       if (hasDraft) {

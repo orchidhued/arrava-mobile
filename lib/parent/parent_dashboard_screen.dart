@@ -10,6 +10,7 @@ import '../shared/widgets/app_header.dart';
 import '../shared/widgets/tween_float_background.dart';
 import 'children/parent_child_card.dart';
 import 'children/parent_children_page.dart';
+import 'children/parent_student_fields.dart';
 import 'dashboard/parent_home_page.dart';
 import 'monitoring/parent_monitoring_detail.dart';
 import 'monitoring/parent_monitoring_menu.dart';
@@ -31,23 +32,48 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   String _parentName = 'Orang Tua / Wali';
   String _parentEmail = '';
   Map<String, dynamic> _dashboardData = {};
-  int? _requestedStudentId;
+  String? _requestedStudentId;
   ParentMonitoringMenu? _activeMenu;
 
   List<Map<String, dynamic>> get _children =>
       (_dashboardData['children'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
-  Map<String, dynamic>? get _selectedStudent =>
-      _dashboardData['selected_student'] as Map<String, dynamic>?;
+  Map<String, dynamic>? get _selectedStudent {
+    final selected = _dashboardData['selected_student'] as Map<String, dynamic>?;
+    final id = selected?.studentId;
+    if (selected == null || id == null) return selected;
 
-  int? get _selectedStudentId =>
-      int.tryParse(_selectedStudent?['id_user']?.toString() ?? '');
+  String? get _selectedStudentId {
+    final id = (_selectedStudent?['id_pengguna'] ?? _selectedStudent?['id_user'])
+        ?.toString();
+    return (id != null && id.isNotEmpty) ? id : null;
+  }
 
   Map<String, dynamic> get _stats =>
       _dashboardData['stats'] as Map<String, dynamic>? ?? {};
 
   List<Map<String, dynamic>> get _activities =>
       (_dashboardData['recent_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _quizHistory =>
+      (_dashboardData['quiz_history'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      _activities;
+
+  List<Map<String, dynamic>> get _learningActivities =>
+      (_dashboardData['learning_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _moduleProgress =>
+      (_dashboardData['module_progress'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _attendanceRecords =>
+      (_dashboardData['attendance_records'] as List?)
           ?.cast<Map<String, dynamic>>() ??
       [];
 
@@ -79,7 +105,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     });
   }
 
-  Future<void> _loadParentData({int? studentId}) async {
+  Future<void> _loadParentData({String? studentId}) async {
     if (_isLoading) return;
     setState(() {
       _isLoading = true;
@@ -122,7 +148,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   Future<void> _changeStudent() async {
     final children = _children;
     final selectedId = _selectedStudentId;
-    final id = await showModalBottomSheet<int>(
+    final id = await showModalBottomSheet<String>(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: ListView(
@@ -132,19 +158,24 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             for (final student in children)
               ListTile(
                 leading: ParentChildAvatar(student: student),
-                title: Text(student['nama']?.toString() ?? 'Ananda'),
+                title: Text(
+                  (student['nama_pengguna'] ?? student['nama'])?.toString() ??
+                      'Ananda',
+                ),
                 selected:
-                    student['id_user']?.toString() == selectedId.toString(),
+                    (student['id_pengguna'] ?? student['id_user'])
+                        ?.toString() ==
+                    selectedId,
                 onTap: () => Navigator.pop(
                   sheetContext,
-                  int.tryParse(student['id_user']?.toString() ?? ''),
+                  (student['id_pengguna'] ?? student['id_user'])?.toString(),
                 ),
               ),
           ],
         ),
       ),
     );
-    if (mounted && id != null && id != selectedId) {
+    if (mounted && id != null && id.isNotEmpty && id != selectedId) {
       await _loadParentData(studentId: id);
     }
   }
@@ -156,11 +187,12 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     final photo = _children
         .where(
           (student) =>
-              student['id_user'].toString() == _selectedStudentId.toString(),
+              (student['id_pengguna'] ?? student['id_user'])?.toString() ==
+              _selectedStudentId,
         )
         .firstOrNull?['foto_profil'];
     return ParentChildCard(
-      student: {...selected, 'foto_profil': selected['foto_profil'] ?? photo},
+      student: selected,
       onChange: _children.length > 1 ? _changeStudent : null,
     );
   }
@@ -277,7 +309,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             menu: menu,
             student: student,
             stats: _stats,
-            activities: _activities,
+            activities: _quizHistory,
+            learningActivities: _learningActivities,
+            moduleProgress: _moduleProgress,
+            attendanceRecords: _attendanceRecords,
             achievements: _achievements,
             onBack: () => _openTab(2),
           );

@@ -40,7 +40,7 @@ class QuizService {
     return await ApiClient.get(endpoint);
   }
 
-  Future<dynamic> fetchQuizById(int id) async {
+  Future<dynamic> fetchQuizById(String id) async {
     return await ApiClient.get('${ApiConstants.quizzes}/$id');
   }
 
@@ -48,24 +48,24 @@ class QuizService {
     return await ApiClient.post(ApiConstants.quizzes, body: data);
   }
 
-  Future<dynamic> updateQuiz(int id, Map<String, dynamic> data) async {
+  Future<dynamic> updateQuiz(String id, Map<String, dynamic> data) async {
     return await ApiClient.put('${ApiConstants.quizzes}/$id', body: data);
   }
 
-  Future<dynamic> deleteQuiz(int id) async {
+  Future<dynamic> deleteQuiz(String id) async {
     return await ApiClient.delete('${ApiConstants.quizzes}/$id');
   }
 
-  Future<dynamic> verifyToken(int id, String token) async {
+  Future<dynamic> verifyToken(String id, String token) async {
     return await ApiClient.post(
       '${ApiConstants.quizzes}/$id/verify-token',
-      body: {'token': token},
+      body: {'token_kuis': token, 'token': token},
     );
   }
 
-  Future<dynamic> submitQuiz(int id, Map<int, dynamic> answers) async {
+  Future<dynamic> submitQuiz(String id, Map<String, dynamic> answers) async {
     final list = answers.entries.map((e) => {
-      'id_soal': e.key,
+      'kode_soal': e.key,
       'jawaban': e.value,
     }).toList();
 
@@ -89,7 +89,7 @@ class QuizService {
         .toList();
   }
 
-  Future<QuizModel> fetchQuizModelById(int id) async {
+  Future<QuizModel> fetchQuizModelById(String id) async {
     final data = _unwrap(await fetchQuizById(id));
     if (data is! Map) {
       throw const FormatException('Format detail quiz tidak valid');
@@ -122,14 +122,16 @@ class QuizService {
   // TINGKAT KELAS
   // ---------------------------------------------------------------------------
 
-  Future<dynamic> fetchTingkatKelasRaw({int? jenjang}) async {
-    final endpoint = jenjang != null
+  Future<dynamic> fetchTingkatKelasRaw({String? jenjang}) async {
+    final endpoint = (jenjang != null && jenjang.isNotEmpty)
         ? ApiConstants.tingkatKelasByJenjang(jenjang)
         : ApiConstants.tingkatKelas;
     return await ApiClient.get(endpoint);
   }
 
-  Future<List<TingkatKelasModel>> fetchTingkatKelasModels({int? jenjang}) async {
+  Future<List<TingkatKelasModel>> fetchTingkatKelasModels({
+    String? jenjang,
+  }) async {
     final response = await fetchTingkatKelasRaw(jenjang: jenjang);
     return _extractList(response)
         .whereType<Map>()
@@ -158,8 +160,8 @@ class QuizService {
 
   Future<List<QuestionModel>> fetchBankSoalList({
     String sumber = 'all',
-    int? mapelId,
-    int? jenjangId,
+    String? mapelId,
+    String? jenjangId,
     String? jenisSoal,
     String? tingkatSoal,
     String? search,
@@ -169,8 +171,10 @@ class QuizService {
       'sumber': sumber,
       'limit': limit.toString(),
     };
-    if (mapelId != null) query['mapel_id'] = mapelId.toString();
-    if (jenjangId != null) query['jenjang_id'] = jenjangId.toString();
+    if (mapelId != null && mapelId.isNotEmpty) query['kode_mapel'] = mapelId;
+    if (jenjangId != null && jenjangId.isNotEmpty) {
+      query['kode_jenjang'] = jenjangId;
+    }
     if (jenisSoal != null && jenisSoal != 'all') query['jenis_soal'] = jenisSoal;
     if (tingkatSoal != null && tingkatSoal != 'all') query['tingkat_soal'] = tingkatSoal;
     if (search != null && search.trim().isNotEmpty) query['q'] = search.trim();
@@ -183,7 +187,7 @@ class QuizService {
         .toList();
   }
 
-  Future<Map<String, dynamic>> copySoalToBank(List<int> soalIds) async {
+  Future<Map<String, dynamic>> copySoalToBank(List<String> soalIds) async {
     final response = await ApiClient.post(
       ApiConstants.copyToBank,
       body: {'soal_ids': soalIds},
@@ -191,18 +195,21 @@ class QuizService {
     return (response is Map) ? Map<String, dynamic>.from(response) : {};
   }
 
-  Future<Map<String, dynamic>> assignSoalToQuiz(int idQuiz, List<int> soalIds) async {
+  Future<Map<String, dynamic>> assignSoalToQuiz(
+    String idQuiz,
+    List<String> soalIds,
+  ) async {
     final response = await ApiClient.post(
       ApiConstants.assignToQuiz,
       body: {
-        'id_quiz': idQuiz,
+        'kode_kuis': idQuiz,
         'soal_ids': soalIds,
       },
     );
     return (response is Map) ? Map<String, dynamic>.from(response) : {};
   }
 
-  Future<void> deleteSoal(int idSoal) async {
+  Future<void> deleteSoal(String idSoal) async {
     await ApiClient.delete(ApiConstants.deleteSoal(idSoal));
   }
 }

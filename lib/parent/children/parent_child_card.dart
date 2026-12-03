@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/api_constants.dart';
 import '../../core/theme/app_colors.dart';
+import 'parent_student_fields.dart';
 
 class ParentChildCard extends StatelessWidget {
   final Map<String, dynamic> student;
@@ -23,7 +24,8 @@ class ParentChildCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    student['nama']?.toString() ?? 'Ananda',
+                    (student['nama_pengguna'] ?? student['nama'])?.toString() ??
+                        'Ananda',
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w900),
                   ),
@@ -58,14 +60,15 @@ class ParentChildAvatar extends StatelessWidget {
     final photoUrl = ApiConstants.resolveMediaUrl(
       student['foto_profil']?.toString(),
     );
-    final name = student['nama']?.toString().trim() ?? '';
+    final name =
+        (student['nama_pengguna'] ?? student['nama'])?.toString().trim() ?? '';
     return CircleAvatar(
       radius: 23,
       backgroundColor: AppColors.primaryLight,
       foregroundColor: AppColors.primary,
       foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
       onForegroundImageError: photoUrl == null ? null : (error, stackTrace) {},
-      child: Text(name.isEmpty ? 'A' : name.characters.first.toUpperCase()),
+      child: Text(name?.characters.first.toUpperCase() ?? '?'),
     );
   }
 }

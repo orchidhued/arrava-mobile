@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../shared/utils/id_date_format.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/notification_sheet.dart';
+import 'add_module_page.dart';
+import 'models/module_model.dart';
+import 'providers/module_provider.dart';
 
 class ModuleDetailPage extends StatelessWidget {
   final String moduleName;
@@ -12,6 +16,11 @@ class ModuleDetailPage extends StatelessWidget {
   final String teacher;
   final String status;
   final String date;
+  final int jumlahSiswaBuka;
+  final int jumlahSiswaSelesai;
+  final int totalSiswa;
+  final ModuleModel? module;
+  final ModuleProvider? moduleProvider;
 
   const ModuleDetailPage({
     super.key,
@@ -21,7 +30,31 @@ class ModuleDetailPage extends StatelessWidget {
     required this.teacher,
     required this.status,
     required this.date,
+    this.jumlahSiswaBuka = 0,
+    this.jumlahSiswaSelesai = 0,
+    this.totalSiswa = 0,
+    this.module,
+    this.moduleProvider,
   });
+
+  factory ModuleDetailPage.fromModel(
+    ModuleModel module, {
+    required ModuleProvider provider,
+  }) {
+    return ModuleDetailPage(
+      moduleName: module.judulModul,
+      category: module.namaMapel ?? module.namaTipe ?? 'Umum',
+      description: '',
+      teacher: module.namaPembuat ?? 'Admin',
+      status: module.isDraft ? 'Draf' : 'Aktif',
+      date: module.createdAt == null ? '-' : formatDateId(module.createdAt!),
+      jumlahSiswaBuka: module.jumlahSiswaBuka,
+      jumlahSiswaSelesai: module.jumlahSiswaSelesai,
+      totalSiswa: module.totalSiswa,
+      module: module,
+      moduleProvider: provider,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,18 +102,23 @@ class ModuleDetailPage extends StatelessWidget {
               ),
 
               _buildInfoCard(
-                icon: Icons.people_outline,
-                title: 'Jumlah Siswa',
-                value: '32 siswa',
+                icon: Icons.visibility_outlined,
+                title: 'Siswa Membuka',
+                value: '$jumlahSiswaBuka${totalSiswa > 0 ? " dari $totalSiswa" : ""} siswa',
               ),
 
-              const SizedBox(height: 20),
+              _buildInfoCard(
+                icon: Icons.check_circle_outline,
+                title: 'Siswa Menyelesaikan',
+                value: '$jumlahSiswaSelesai siswa',
+              ),
 
-              _buildSectionTitle('Deskripsi'),
-
-              const SizedBox(height: 12),
-
-              _buildDescription(),
+              if (description.trim().isNotEmpty) ...[
+                const SizedBox(height: 20),
+                _buildSectionTitle('Deskripsi'),
+                const SizedBox(height: 12),
+                _buildDescription(),
+              ],
 
               const SizedBox(height: 24),
 
@@ -264,13 +302,22 @@ class ModuleDetailPage extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Form edit modul akan dibuat berikutnya.'),
-                  ),
-                );
-              },
+              onPressed: module == null || moduleProvider == null
+                  ? null
+                  : () async {
+                      final updated = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AddModulePage(
+                            moduleToEdit: module,
+                            moduleProvider: moduleProvider,
+                          ),
+                        ),
+                      );
+                      if (updated == true && context.mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Edit Modul'),
             ),

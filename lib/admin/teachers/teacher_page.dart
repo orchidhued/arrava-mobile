@@ -82,9 +82,11 @@ class _TeacherPageState extends State<TeacherPage> {
     final q = _searchQuery.toLowerCase();
 
     return _teachers.where((t) {
-      final name = (t['nama'] ?? '').toString().toLowerCase();
+      final name =
+          (t['nama_pengguna'] ?? t['nama'] ?? '').toString().toLowerCase();
       final nik = (t['nik'] ?? '').toString().toLowerCase();
-      final phone = (t['no_telepon'] ?? '').toString().trim();
+      final phone =
+          (t['nomor_hp'] ?? t['no_telepon'] ?? '').toString().trim();
       final email = (t['email'] ?? '').toString().trim();
       final rawStatus = (t['status'] ?? 'Aktif').toString().trim();
       final statusLower = rawStatus.isEmpty ? 'aktif' : rawStatus.toLowerCase();
@@ -125,7 +127,7 @@ class _TeacherPageState extends State<TeacherPage> {
   Widget build(BuildContext context) {
     final filtered = _getFilteredTeachers();
 
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(title: 'Manajemen Guru', onNotificationTap: () {}),
@@ -247,6 +249,9 @@ class _TeacherPageState extends State<TeacherPage> {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   // ============================================================
@@ -432,9 +437,11 @@ class _TeacherPageState extends State<TeacherPage> {
   // ============================================================
 
   Widget _buildTeacherCard(Map<String, dynamic> teacher) {
-    final name = teacher['nama']?.toString() ?? 'Guru';
+    final name =
+        (teacher['nama_pengguna'] ?? teacher['nama'])?.toString() ?? 'Guru';
     final nik = teacher['nik']?.toString() ?? '-';
-    final phone = teacher['no_telepon']?.toString() ?? '-';
+    final phone =
+        (teacher['nomor_hp'] ?? teacher['no_telepon'])?.toString() ?? '-';
     final email = teacher['email']?.toString().trim() ?? '';
     final rawStatus = teacher['status']?.toString().trim() ?? '';
     final status = rawStatus.isNotEmpty ? rawStatus : 'Aktif';

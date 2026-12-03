@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 import 'registration.dart';
 import 'password_reset_page.dart';
 
 import 'package:arrava_mobile/admin/admin_shell.dart';
+import 'package:arrava_mobile/core/network/api_client.dart';
 import 'package:arrava_mobile/core/storage/secure_storage.dart';
 import 'package:arrava_mobile/screens/dashboard_screen.dart';
 import 'package:arrava_mobile/parent/parent_dashboard_screen.dart';
@@ -184,27 +187,30 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
 
       if (result['otp_required'] == true) {
-        final loginId = result['login_id'];
-        if (loginId is! String || loginId.isEmpty) {
-          throw Exception('Respons verifikasi login tidak lengkap.');
-        }
-        final verified = await Navigator.of(context).push<Map<String, dynamic>>(
+        setState(() => _isLoading = false);
+        final retrySeconds = result['retry_after'] is num
+            ? (result['retry_after'] as num).toInt()
+            : 60;
+        final verifiedResult = await Navigator.of(context)
+            .push<Map<String, dynamic>>(
           MaterialPageRoute(
-            builder: (_) => RegistrationOtpScreen.login(
-              loginId: loginId,
-              email: result['email']?.toString() ?? _emailController.text.trim(),
-              retryAfter: Duration(seconds: int.tryParse('${result['retry_after']}') ?? 60),
+            builder: (_) => LoginOtpScreen(
+              loginId: result['login_id']?.toString() ?? '',
+              email:
+                  result['email']?.toString() ?? _emailController.text.trim(),
+              retryAfter: Duration(seconds: retrySeconds.clamp(0, 86400)),
             ),
           ),
         );
-        if (!mounted || verified == null) return;
-        result = await AuthService.completeLogin(verified);
-        if (!mounted) return;
+        if (!mounted || verifiedResult == null) return;
+        result = verifiedResult;
       }
 
       final user = result['user'];
-      final role = AuthService.roleFor(user as Map);
-      final userName = (user['nama'] ?? user['nama_pengguna'])?.toString() ?? 'Pengguna';
+      final role =
+          (user['kode_tipe_pengguna'] ?? user['id_tipeuser'])?.toString() ?? '';
+      final userName =
+          (user['nama_pengguna'] ?? user['nama'])?.toString() ?? 'Pengguna';
 
       if (_rememberMe) {
         await SecureStorage.write('saved_email', _emailController.text.trim());
@@ -229,13 +235,13 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
 
       Widget destinationPage;
-      if (role == 1) {
+      if (role == 'PERAN-ADMIN' || role == '1') {
         destinationPage = const AdminShell();
-      } else if (role == 2) {
+      } else if (role == 'PERAN-GURU' || role == '2') {
         destinationPage = const AdminShell(isTeacher: true);
-      } else if (role == 3) {
+      } else if (role == 'PERAN-SISWA' || role == '3') {
         destinationPage = const DashboardScreen();
-      } else if (role == 4) {
+      } else if (role == 'PERAN-ORTU' || role == '4') {
         destinationPage = const ParentDashboardScreen();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1001,4 +1007,332 @@ class _LoginScreenState extends State<LoginScreen>
     ),
   ];
 }
+}
+
+/* =====================================================================
+   4. HALAMAN VERIFIKASI OTP LOGIN (6 DIGIT)
+   ===================================================================== */
+
+class LoginOtpScreen extends StatefulWidget {
+  const LoginOtpScreen({
+    super.key,
+    required this.loginId,
+    required this.email,
+    required this.retryAfter,
+  });
+
+  final String loginId;
+  final String email;
+  final Duration retryAfter;
+
+  @override
+  State<LoginOtpScreen> createState() => _LoginOtpScreenState();
+}
+
+class _LoginOtpScreenState extends State<LoginOtpScreen> {
+  final _codeController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _stopwatch = Stopwatch()..start();
+  Duration _resendAt = Duration.zero;
+  Timer? _timer;
+  bool _busy = false;
+  bool _expired = false;
+  String? _statusMessage;
+  bool _hasError = false;
+
+  int get _secondsLeft =>
+      ((_resendAt - _stopwatch.elapsed).inMicroseconds /
+              Duration.microsecondsPerSecond)
+          .ceil()
+          .clamp(0, 86400);
+
+  @override
+  void initState() {
+    super.initState();
+    _startCooldown(widget.retryAfter);
+  }
+
+  void _startCooldown(Duration delay) {
+    _timer?.cancel();
+    _resendAt = _stopwatch.elapsed + delay;
+    if (delay <= Duration.zero) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_secondsLeft == 0) timer.cancel();
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _stopwatch.stop();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit({required bool resend}) async {
+    if (_busy || _expired) return;
+    if (resend ? _secondsLeft > 0 : !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _statusMessage = null;
+      _hasError = false;
+    });
+
+    try {
+      if (resend) {
+        final response = await AuthService.resendLoginOtp(
+          loginId: widget.loginId,
+        );
+        if (!mounted) return;
+        final retrySeconds = response['retry_after'] is num
+            ? (response['retry_after'] as num).toInt()
+            : 60;
+        _startCooldown(Duration(seconds: retrySeconds.clamp(0, 86400)));
+        _formKey.currentState?.reset();
+        _codeController.clear();
+        setState(() {
+          _statusMessage = 'Kode baru sudah dikirim.';
+          _hasError = false;
+        });
+      } else {
+        final result = await AuthService.verifyLoginOtp(
+          loginId: widget.loginId,
+          code: _codeController.text.trim(),
+        );
+        if (!mounted) return;
+        Navigator.of(context).pop(result);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (error is ApiResponseException) {
+        _expired = error.statusCode == 410 || error.statusCode == 403;
+        if (resend && error.retryAfter != null) {
+          _startCooldown(Duration(seconds: error.retryAfter!.clamp(0, 86400)));
+        }
+      }
+      setState(() {
+        _statusMessage = error
+            .toString()
+            .replaceFirst('ApiResponseException: ', '')
+            .replaceFirst('Exception: ', '');
+        _hasError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wait = _secondsLeft;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FC),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text(
+          'Verifikasi Login',
+          style: TextStyle(
+            color: LoginEffectCfg.ink,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        iconTheme: const IconThemeData(color: LoginEffectCfg.ink),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFD6E0F7)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: LoginEffectCfg.ink.withValues(alpha: 0.06),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Icon(
+                        Icons.mark_email_read_outlined,
+                        size: 52,
+                        color: LoginEffectCfg.accent,
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Masukkan Kode OTP',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: LoginEffectCfg.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Kami telah mengirimkan kode verifikasi 6 digit ke ${widget.email}.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          color: LoginEffectCfg.sub,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (_statusMessage != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _hasError
+                                ? const Color(0xFFFEF2F2)
+                                : const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _hasError
+                                  ? const Color(0xFFFECACA)
+                                  : const Color(0xFFA7F3D0),
+                            ),
+                          ),
+                          child: Text(
+                            _statusMessage!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _hasError
+                                  ? const Color(0xFFB91C1C)
+                                  : const Color(0xFF047857),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      TextFormField(
+                        controller: _codeController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 6,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ],
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 8,
+                          color: LoginEffectCfg.ink,
+                        ),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: '000000',
+                          hintStyle: TextStyle(
+                            color: LoginEffectCfg.sub.withValues(alpha: 0.35),
+                            letterSpacing: 8,
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF8FAFF),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFD6E0F7),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFD6E0F7),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: LoginEffectCfg.accent,
+                              width: 1.8,
+                            ),
+                          ),
+                        ),
+                        validator: (value) {
+                          final v = value?.trim() ?? '';
+                          if (v.isEmpty) return 'Masukkan kode OTP.';
+                          if (v.length != 6) {
+                            return 'Kode OTP harus terdiri dari 6 digit.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                      ElevatedButton(
+                        onPressed:
+                            (_busy || _expired) ? null : () => _submit(resend: false),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: LoginEffectCfg.accent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: _busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Verifikasi & Masuk',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: (_busy || _expired || wait > 0)
+                            ? null
+                            : () => _submit(resend: true),
+                        child: Text(
+                          wait > 0
+                              ? 'Kirim ulang kode dalam ${wait}d'
+                              : 'Kirim ulang kode',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(null),
+                        child: const Text(
+                          'Kembali ke halaman login',
+                          style: TextStyle(color: LoginEffectCfg.sub),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

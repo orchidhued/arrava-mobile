@@ -54,7 +54,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       final cachedTheme = await PreferencesService.getHeroTheme();
       final data = await DashboardService.fetchStudentProfile();
       final apiTheme = data['user'] is Map
-          ? (data['user'] as Map)['hero_theme']
+          ? ((data['user'] as Map)['tema_tampilan'] ??
+              (data['user'] as Map)['hero_theme'])
           : null;
       final resolvedTheme = apiTheme != null
           ? DashboardService.normalizeHeroTheme(apiTheme)
@@ -67,6 +68,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
           if (revAtStart == _heroThemeRevision) {
             _heroTheme = resolvedTheme;
           } else if (data['user'] is Map) {
+            (data['user'] as Map)['tema_tampilan'] = _heroTheme;
             (data['user'] as Map)['hero_theme'] = _heroTheme;
           }
           _isLoading = false;
@@ -98,9 +100,11 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
           _heroTheme = updatedTheme;
           final userMap = _profileData?['user'];
           if (userMap is Map<String, dynamic>) {
+            userMap['tema_tampilan'] = updatedTheme;
             userMap['hero_theme'] = updatedTheme;
           } else if (userMap is Map) {
             _profileData!['user'] = Map<String, dynamic>.from(userMap)
+              ..['tema_tampilan'] = updatedTheme
               ..['hero_theme'] = updatedTheme;
           }
           _isUpdatingHeroTheme = false;
@@ -409,7 +413,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
 
   void _showEditProfileSheet(Map<String, dynamic> user) {
     final usernameController = TextEditingController(
-      text: user['username']?.toString() ?? '',
+      text: (user['nama_akun'] ?? user['username'])?.toString() ?? '',
     );
     final hpController = TextEditingController(
       text: user['nomor_hp']?.toString() == '-'
@@ -608,7 +612,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                             setSheetState(() => isSaving = true);
                             try {
                               final updatePayload = <String, dynamic>{
-                                'username': usernameController.text.trim(),
+                                'nama_akun': usernameController.text.trim(),
                                 'asal_sekolah': sekolahController.text.trim(),
                                 'nomor_hp': hpController.text.trim(),
                               };
@@ -777,7 +781,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                 color: const Color(0xFFDDF3FF),
                 alignment: Alignment.center,
                 child: _text(
-                  _value(user, 'nama', 'S')[0].toUpperCase(),
+                  _value(user, 'nama_pengguna', _value(user, 'nama', 'S'))[0]
+                      .toUpperCase(),
                   size: 32,
                 ),
               )
@@ -792,7 +797,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                     color: const Color(0xFFDDF3FF),
                     alignment: Alignment.center,
                     child: _text(
-                      _value(user, 'nama', 'S')[0].toUpperCase(),
+                      _value(user, 'nama_pengguna', _value(user, 'nama', 'S'))[0]
+                          .toUpperCase(),
                       size: 32,
                     ),
                   );
@@ -907,7 +913,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                         children: [
                           _pill(
                             _text(
-                              '👋 Halo, ${_value(user, 'nama', 'Siswa')}!',
+                              '👋 Halo, ${_value(user, 'nama_pengguna', _value(user, 'nama', 'Siswa'))}!',
                               color: _blue,
                               size: 13,
                             ),
@@ -942,9 +948,16 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          _text(_value(user, 'nama', 'Siswa'), size: 23),
                           _text(
-                            '@${_value(user, 'username', 'siswa')}',
+                            _value(
+                              user,
+                              'nama_pengguna',
+                              _value(user, 'nama', 'Siswa'),
+                            ),
+                            size: 23,
+                          ),
+                          _text(
+                            '@${_value(user, 'nama_akun', _value(user, 'username', 'siswa'))}',
                             size: 12,
                             color: _blue,
                           ),
@@ -1005,14 +1018,15 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                                       const Color(0xFFFFF9EC),
                                       const Color(0xFF946B00),
                                       onTap: () {
-                                        final jId = int.tryParse(
-                                          user['id_jenjang']?.toString() ?? '',
-                                        );
+                                        final jKode =
+                                            (user['kode_jenjang'] ??
+                                                    user['id_jenjang'])
+                                                ?.toString();
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                             builder: (_) => LeaderboardScreen(
-                                              initialJenjangId: jId,
+                                              initialJenjangKode: jKode,
                                             ),
                                           ),
                                         );
@@ -1046,14 +1060,15 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                                         filterQuality: FilterQuality.none,
                                       ),
                                       onTap: () {
-                                        final jId = int.tryParse(
-                                          user['id_jenjang']?.toString() ?? '',
-                                        );
+                                        final jKode =
+                                            (user['kode_jenjang'] ??
+                                                    user['id_jenjang'])
+                                                ?.toString();
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                             builder: (_) => LeaderboardScreen(
-                                              initialJenjangId: jId,
+                                              initialJenjangKode: jKode,
                                             ),
                                           ),
                                         );
@@ -1223,9 +1238,17 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
                             'Nama Lengkap, Username, & NISN',
                             Icons.person_outline,
                             {
-                              'Nama Lengkap': _value(user, 'nama'),
+                              'Nama Lengkap': _value(
+                                user,
+                                'nama_pengguna',
+                                _value(user, 'nama'),
+                              ),
                               'NISN': _value(user, 'nisn'),
-                              'Username': _value(user, 'username'),
+                              'Username': _value(
+                                user,
+                                'nama_akun',
+                                _value(user, 'username'),
+                              ),
                             },
                           ),
                           const SizedBox(height: 10),
@@ -1397,7 +1420,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
           radius: 17,
           backgroundColor: _blue,
           child: Text(
-            _value(user, 'nama', 'S')[0].toUpperCase(),
+            _value(user, 'nama_pengguna', _value(user, 'nama', 'S'))[0]
+                .toUpperCase(),
             style: const TextStyle(color: Colors.white, fontSize: 12),
           ),
         ),
@@ -1500,8 +1524,8 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         final suffix = parents.length > 1 ? ' ${i + 1}' : '';
         values['Nama Orang Tua$suffix'] = _value(
           parents[i],
-          'nama',
-          'Belum diisi',
+          'nama_pengguna',
+          _value(parents[i], 'nama', 'Belum diisi'),
         );
         values['Nomor HP Orang Tua$suffix'] = _value(
           parents[i],
@@ -1692,7 +1716,10 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _text(_value(a, 'nama', 'Medali'), size: 10),
+                _text(
+                  _value(a, 'nama_penghargaan', _value(a, 'nama', 'Medali')),
+                  size: 10,
+                ),
                 _text(
                   _value(a, 'tanggal', ''),
                   size: 9,

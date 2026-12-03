@@ -96,9 +96,9 @@ class OptionModel {
   factory OptionModel.fromJson(Map<String, dynamic> json) {
     return OptionModel(
       idPilihan: _toIntOrNull(json['id_pilihan']),
-      label: json['label']?.toString() ?? '',
+      label: (json['label_pilihan'] ?? json['label'])?.toString() ?? '',
       teksPilihan: json['teks_pilihan']?.toString() ?? '',
-      isCorrect: _toBool(json['is_correct']),
+      isCorrect: _toBool(json['status_benar'] ?? json['is_correct']),
     );
   }
 
@@ -130,10 +130,10 @@ class OptionModel {
 // QUESTION MODEL - satu butir soal
 // =============================================================================
 class QuestionModel {
-  final int? idSoal;
+  final String? idSoal;
   final String? kodeSoal;
   final String pertanyaan;
-  final int? idJenisSoal;
+  final String? idJenisSoal;
   final JenisSoal jenisSoal;
   final String? jawabanBenar;
   final int poin;
@@ -142,9 +142,9 @@ class QuestionModel {
   final List<OptionModel> pilihan;
   final bool isBank;
   final String? sumberLabel;
-  final int? idMapel;
+  final String? idMapel;
   final String? mapelNama;
-  final int? idJenjang;
+  final String? idJenjang;
   final String? jenjangNama;
   final String tingkatSoal;
   final String? penulisNama;
@@ -188,40 +188,49 @@ class QuestionModel {
 
   factory QuestionModel.fromJson(Map<String, dynamic> json) {
     final jenisStr = json['jenis_soal']?.toString();
-    final idJenis = _toIntOrNull(json['id_jenis_soal']);
+    final idJenis = _toStringOrNull(
+      json['kode_jenis_soal'] ?? json['id_jenis_soal'],
+    );
 
     JenisSoal jenis;
-    if (jenisStr != null) {
+    if (jenisStr != null && jenisStr.isNotEmpty) {
       jenis = JenisSoal.fromApi(jenisStr);
-    } else if (idJenis == 3) {
+    } else if (idJenis == 'SOAL-BS' || idJenis == '3') {
       jenis = JenisSoal.trueFalse;
-    } else if (idJenis == 2) {
+    } else if (idJenis == 'SOAL-ESAI' || idJenis == '2') {
       jenis = JenisSoal.isianSingkat;
     } else {
       jenis = JenisSoal.kuis;
     }
 
-    final bool isBank = _toBool(json['is_bank']) || (json['id_quiz'] == null && json['sumber_label'] != null);
+    final bool isBank =
+        _toBool(json['is_bank']) ||
+        (json['kode_kuis'] == null &&
+            json['id_quiz'] == null &&
+            json['sumber_label'] != null);
     final String? fotoSoal = _toStringOrNull(json['foto_soal']);
     final String? fotoUrl = _toStringOrNull(json['foto_url']);
 
     return QuestionModel(
-      idSoal: _toIntOrNull(json['id_soal']),
+      idSoal: _toStringOrNull(json['kode_soal'] ?? json['id_soal']),
       kodeSoal: _toStringOrNull(json['kode_soal']),
-      pertanyaan: json['pertanyaan']?.toString() ?? '',
+      pertanyaan:
+          (json['teks_pertanyaan'] ?? json['pertanyaan'])?.toString() ?? '',
       idJenisSoal: idJenis,
       jenisSoal: jenis,
       jawabanBenar: _toStringOrNull(json['jawaban_benar']),
-      poin: _toInt(json['poin'], fallback: 10),
+      poin: _toInt(json['poin_soal'] ?? json['poin'], fallback: 10),
       durasiDetik: _toInt(json['durasi_detik'], fallback: 20),
       fotoSoal: fotoSoal,
       pilihan: _parseList(json['pilihan'], OptionModel.fromJson),
       isBank: isBank,
       sumberLabel: _toStringOrNull(json['sumber_label']),
-      idMapel: _toIntOrNull(json['id_mapel']),
-      mapelNama: _toStringOrNull(json['mapel_nama']),
-      idJenjang: _toIntOrNull(json['id_jenjang']),
-      jenjangNama: _toStringOrNull(json['jenjang_nama']),
+      idMapel: _toStringOrNull(json['kode_mapel'] ?? json['id_mapel']),
+      mapelNama: _toStringOrNull(json['mapel_nama'] ?? json['nama_mapel']),
+      idJenjang: _toStringOrNull(json['kode_jenjang'] ?? json['id_jenjang']),
+      jenjangNama: _toStringOrNull(
+        json['jenjang_nama'] ?? json['nama_jenjang'],
+      ),
       tingkatSoal: _toStringOrNull(json['tingkat_soal']) ?? 'sedang',
       penulisNama: _toStringOrNull(json['penulis_nama']),
       fotoUrl: fotoUrl,
@@ -230,20 +239,24 @@ class QuestionModel {
 
   Map<String, dynamic> toJson() {
     return {
-      if (idSoal != null) 'id_soal': idSoal,
-      if (kodeSoal != null) 'kode_soal': kodeSoal,
+      if (kodeSoal != null || idSoal != null) 'kode_soal': kodeSoal ?? idSoal,
+      'teks_pertanyaan': pertanyaan,
       'pertanyaan': pertanyaan,
-      'id_jenis_soal': idJenisSoal ?? (jenisSoal == JenisSoal.trueFalse ? 3 : (jenisSoal == JenisSoal.isianSingkat ? 2 : 1)),
+      'kode_jenis_soal': idJenisSoal ??
+          (jenisSoal == JenisSoal.trueFalse
+              ? 'SOAL-BS'
+              : (jenisSoal == JenisSoal.isianSingkat ? 'SOAL-ESAI' : 'SOAL-PG')),
       'jenis_soal': jenisSoal.apiValue,
       'jawaban_benar': jawabanBenar ?? (correctOption?.label ?? 'A'),
+      'poin_soal': poin,
       'poin': poin,
       'durasi_detik': durasiDetik,
       'pilihan': pilihan.map((e) => e.toJson()).toList(),
       'is_bank': isBank,
       if (sumberLabel != null) 'sumber_label': sumberLabel,
-      if (idMapel != null) 'id_mapel': idMapel,
+      if (idMapel != null) 'kode_mapel': idMapel,
       if (mapelNama != null) 'mapel_nama': mapelNama,
-      if (idJenjang != null) 'id_jenjang': idJenjang,
+      if (idJenjang != null) 'kode_jenjang': idJenjang,
       if (jenjangNama != null) 'jenjang_nama': jenjangNama,
       'tingkat_soal': tingkatSoal,
       if (penulisNama != null) 'penulis_nama': penulisNama,
@@ -252,10 +265,10 @@ class QuestionModel {
   }
 
   QuestionModel copyWith({
-    int? idSoal,
+    String? idSoal,
     String? kodeSoal,
     String? pertanyaan,
-    int? idJenisSoal,
+    String? idJenisSoal,
     JenisSoal? jenisSoal,
     String? jawabanBenar,
     int? poin,
@@ -264,9 +277,9 @@ class QuestionModel {
     List<OptionModel>? pilihan,
     bool? isBank,
     String? sumberLabel,
-    int? idMapel,
+    String? idMapel,
     String? mapelNama,
-    int? idJenjang,
+    String? idJenjang,
     String? jenjangNama,
     String? tingkatSoal,
     String? penulisNama,
@@ -319,8 +332,8 @@ class QuizUserResult {
       idHasil: _toInt(json['id_hasil']),
       totalPoin: _toInt(json['total_poin']),
       poinDidapat: _toInt(json['poin_didapat']),
-      isLulus: _toBool(json['is_lulus']),
-      waktuDapat: _toStringOrNull(json['waktu_dapat']),
+      isLulus: _toBool(json['status_lulus'] ?? json['is_lulus']),
+      waktuDapat: _toStringOrNull(json['waktu_pengerjaan'] ?? json['waktu_dapat']),
     );
   }
 }
@@ -330,7 +343,7 @@ class QuizUserResult {
 // =============================================================================
 class QuizSubmissionResult {
   final int idHasil;
-  final int idQuiz;
+  final String idQuiz;
   final String judul;
   final int poinDidapat;
   final int totalPoin;
@@ -360,15 +373,15 @@ class QuizSubmissionResult {
   factory QuizSubmissionResult.fromJson(Map<String, dynamic> json) {
     return QuizSubmissionResult(
       idHasil: _toInt(json['id_hasil']),
-      idQuiz: _toInt(json['id_quiz']),
-      judul: json['judul']?.toString() ?? '',
+      idQuiz: (json['kode_kuis'] ?? json['id_quiz'])?.toString() ?? '',
+      judul: (json['judul_kuis'] ?? json['judul'])?.toString() ?? '',
       poinDidapat: _toInt(json['poin_didapat']),
       totalPoin: _toInt(json['total_poin']),
       persentase: (json['persentase'] is num) ? (json['persentase'] as num).toDouble() : 0.0,
       benar: _toInt(json['benar']),
       salah: _toInt(json['salah']),
       totalSoal: _toInt(json['total_soal']),
-      isLulus: _toBool(json['is_lulus']),
+      isLulus: _toBool(json['status_lulus'] ?? json['is_lulus']),
       poinDiberikan: _toInt(json['poin_diberikan']),
       evaluasi: (json['evaluasi'] is List) ? List<Map<String, dynamic>>.from(json['evaluasi']) : const [],
     );
@@ -379,8 +392,8 @@ class QuizSubmissionResult {
 // TINGKAT KELAS MODEL - tingkatan kelas per jenjang
 // =============================================================================
 class TingkatKelasModel {
-  final int idTingkat;
-  final int idJenjang;
+  final String idTingkat;
+  final String idJenjang;
   final String nama;
   final int urutan;
   final String? namaJenjang;
@@ -395,20 +408,22 @@ class TingkatKelasModel {
 
   factory TingkatKelasModel.fromJson(Map<String, dynamic> json) {
     return TingkatKelasModel(
-      idTingkat: _toInt(json['id_tingkat']),
-      idJenjang: _toInt(json['id_jenjang']),
-      nama: json['nama']?.toString() ?? '',
-      urutan: _toInt(json['urutan']),
+      idTingkat:
+          (json['kode_tingkat_kelas'] ?? json['id_tingkat'])?.toString() ?? '',
+      idJenjang: (json['kode_jenjang'] ?? json['id_jenjang'])?.toString() ?? '',
+      nama:
+          (json['nama_tingkat_kelas'] ?? json['nama'])?.toString() ?? '',
+      urutan: _toInt(json['urutan_tingkat'] ?? json['urutan']),
       namaJenjang: _toStringOrNull(json['nama_jenjang']),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id_tingkat': idTingkat,
-      'id_jenjang': idJenjang,
-      'nama': nama,
-      'urutan': urutan,
+      'kode_tingkat_kelas': idTingkat,
+      'kode_jenjang': idJenjang,
+      'nama_tingkat_kelas': nama,
+      'urutan_tingkat': urutan,
       if (namaJenjang != null) 'nama_jenjang': namaJenjang,
     };
   }
@@ -418,9 +433,9 @@ class TingkatKelasModel {
 // MAPEL MODEL - mata pelajaran
 // =============================================================================
 class MapelModel {
-  final int idMapel;
+  final String idMapel;
   final String namaMapel;
-  final int? idJenjang;
+  final String? idJenjang;
   final String? namaJenjang;
   final String? deskripsi;
   final String? icon;
@@ -436,23 +451,23 @@ class MapelModel {
 
   factory MapelModel.fromJson(Map<String, dynamic> json) {
     return MapelModel(
-      idMapel: _toInt(json['id_mapel']),
+      idMapel: (json['kode_mapel'] ?? json['id_mapel'])?.toString() ?? '',
       namaMapel: json['nama_mapel']?.toString() ?? '',
-      idJenjang: _toIntOrNull(json['id_jenjang']),
+      idJenjang: _toStringOrNull(json['kode_jenjang'] ?? json['id_jenjang']),
       namaJenjang: _toStringOrNull(json['nama_jenjang']),
-      deskripsi: _toStringOrNull(json['deskripsi']),
-      icon: _toStringOrNull(json['icon']),
+      deskripsi: _toStringOrNull(json['deskripsi_mapel'] ?? json['deskripsi']),
+      icon: _toStringOrNull(json['ikon_mapel'] ?? json['icon']),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
-      'id_mapel': idMapel,
+      'kode_mapel': idMapel,
       'nama_mapel': namaMapel,
-      if (idJenjang != null) 'id_jenjang': idJenjang,
+      if (idJenjang != null) 'kode_jenjang': idJenjang,
       if (namaJenjang != null) 'nama_jenjang': namaJenjang,
-      if (deskripsi != null) 'deskripsi': deskripsi,
-      if (icon != null) 'icon': icon,
+      if (deskripsi != null) 'deskripsi_mapel': deskripsi,
+      if (icon != null) 'ikon_mapel': icon,
     };
   }
 }
@@ -461,23 +476,23 @@ class MapelModel {
 // QUIZ MODEL - satu kuis utuh
 // =============================================================================
 class QuizModel {
-  final int idQuiz;
+  final String idQuiz;
   final String? kodeQuiz;
   final String judul;
   final String? deskripsi;
 
   // --- Kategori / relasi ---
-  final int? idJenjang;
+  final String? idJenjang;
   final String? namaJenjang;
-  final int? idTingkatKelas;
+  final String? idTingkatKelas;
   final String? namaTingkatKelas;
-  final int? idMapel;
+  final String? idMapel;
   final String? namaMapel;
-  final int? idPembuat;
+  final String? idPembuat;
   final String? namaPembuat;
-  final int? idTingkatQuiz;
+  final String? idTingkatQuiz;
   final String? namaTingkat;
-  final int? idTipeQuiz;
+  final String? idTipeQuiz;
   final String? namaTipe;
 
   // --- Pengaturan pengerjaan ---
@@ -581,33 +596,42 @@ class QuizModel {
     final soalList = _parseList(json['soal'], QuestionModel.fromJson);
 
     return QuizModel(
-      idQuiz: _toInt(json['id_quiz']),
-      kodeQuiz: _toStringOrNull(json['kode_quiz']),
-      judul: json['judul']?.toString() ?? '',
-      deskripsi: _toStringOrNull(json['deskripsi']),
-      idJenjang: _toIntOrNull(json['id_jenjang']),
+      idQuiz: (json['kode_kuis'] ?? json['id_quiz'])?.toString() ?? '',
+      kodeQuiz: _toStringOrNull(json['kode_kuis'] ?? json['kode_quiz']),
+      judul: (json['judul_kuis'] ?? json['judul'])?.toString() ?? '',
+      deskripsi: _toStringOrNull(json['deskripsi_kuis'] ?? json['deskripsi']),
+      idJenjang: _toStringOrNull(json['kode_jenjang'] ?? json['id_jenjang']),
       namaJenjang: _toStringOrNull(json['nama_jenjang']),
-      idTingkatKelas: _toIntOrNull(json['id_tingkat_kelas']),
+      idTingkatKelas: _toStringOrNull(
+        json['kode_tingkat_kelas'] ?? json['id_tingkat_kelas'],
+      ),
       namaTingkatKelas: _toStringOrNull(json['nama_tingkat_kelas']),
-      idMapel: _toIntOrNull(json['id_mapel']),
+      idMapel: _toStringOrNull(json['kode_mapel'] ?? json['id_mapel']),
       namaMapel: _toStringOrNull(json['nama_mapel']),
-      idPembuat: _toIntOrNull(json['id_pembuat']),
+      idPembuat: _toStringOrNull(json['id_pembuat']),
       namaPembuat: _toStringOrNull(json['nama_pembuat']),
-      idTingkatQuiz: _toIntOrNull(json['id_tingkatquiz']),
+      idTingkatQuiz: _toStringOrNull(
+        json['kode_tingkat_kuis'] ?? json['id_tingkatquiz'],
+      ),
       namaTingkat: _toStringOrNull(json['nama_tingkat']),
-      idTipeQuiz: _toIntOrNull(json['id_tipequiz']),
+      idTipeQuiz: _toStringOrNull(
+        json['kode_tipe_kuis'] ?? json['id_tipequiz'],
+      ),
       namaTipe: _toStringOrNull(json['nama_tipe']),
       modePengerjaan: json['mode_pengerjaan']?.toString() ?? 'wayground',
       durasiTotalMenit: _toIntOrNull(json['durasi_total_menit']),
       waktuKadaluarsa: _toStringOrNull(json['waktu_kadaluarsa']),
       isExpired: _toBool(json['is_expired']),
-      token: _toStringOrNull(json['token']),
+      token: _toStringOrNull(json['token_kuis'] ?? json['token']),
       requiresToken: _toBool(json['requires_token']),
-      progressQuiz: json['proggressQuiz']?.toString() ?? 'Draft',
+      progressQuiz:
+          (json['status_kuis'] ?? json['proggressQuiz'])?.toString() ?? 'Draf',
       isDraft: json.containsKey('is_draft') ? _toBool(json['is_draft']) : true,
-      fotoQuiz: _toStringOrNull(json['foto_quiz']),
+      fotoQuiz: _toStringOrNull(json['foto_kuis'] ?? json['foto_quiz']),
       coverUrl: _toStringOrNull(json['cover_url']),
-      opsiPreview: json['opsi_preview']?.toString() ?? 'lengkap',
+      opsiPreview:
+          (json['opsi_pratinjau'] ?? json['opsi_preview'])?.toString() ??
+          'lengkap',
       questionsCount: _toInt(
         json['questions_count'],
         fallback: soalList.length,
@@ -626,43 +650,43 @@ class QuizModel {
 
   Map<String, dynamic> toJson() {
     return {
-      if (idQuiz > 0) 'id_quiz': idQuiz,
-      'judul': judul,
-      'deskripsi': deskripsi,
-      'id_jenjang': idJenjang,
-      if (idTingkatKelas != null) 'id_tingkat_kelas': idTingkatKelas,
+      if (idQuiz.isNotEmpty) 'kode_kuis': idQuiz,
+      'judul_kuis': judul,
+      'deskripsi_kuis': deskripsi,
+      'kode_jenjang': idJenjang,
+      if (idTingkatKelas != null) 'kode_tingkat_kelas': idTingkatKelas,
       if (namaTingkatKelas != null) 'nama_tingkat_kelas': namaTingkatKelas,
-      if (idMapel != null) 'id_mapel': idMapel,
+      if (idMapel != null) 'kode_mapel': idMapel,
       if (namaMapel != null) 'nama_mapel': namaMapel,
-      'id_tingkatquiz': idTingkatQuiz,
-      'id_tipequiz': idTipeQuiz,
+      'kode_tingkat_kuis': idTingkatQuiz,
+      'kode_tipe_kuis': idTipeQuiz,
       'mode_pengerjaan': modePengerjaan,
       'durasi_total_menit': durasiTotalMenit,
       'waktu_kadaluarsa': waktuKadaluarsa,
-      'token': token,
-      'opsi_preview': opsiPreview,
-      'proggressQuiz': progressQuiz,
+      'token_kuis': token,
+      'opsi_pratinjau': opsiPreview,
+      'status_kuis': progressQuiz,
       'action_type': isDraft ? 'draft' : 'publish',
       'soal': soal.map((e) => e.toJson()).toList(),
     };
   }
 
   QuizModel copyWith({
-    int? idQuiz,
+    String? idQuiz,
     String? kodeQuiz,
     String? judul,
     String? deskripsi,
-    int? idJenjang,
+    String? idJenjang,
     String? namaJenjang,
-    int? idTingkatKelas,
+    String? idTingkatKelas,
     String? namaTingkatKelas,
-    int? idMapel,
+    String? idMapel,
     String? namaMapel,
-    int? idPembuat,
+    String? idPembuat,
     String? namaPembuat,
-    int? idTingkatQuiz,
+    String? idTingkatQuiz,
     String? namaTingkat,
-    int? idTipeQuiz,
+    String? idTipeQuiz,
     String? namaTipe,
     String? modePengerjaan,
     int? durasiTotalMenit,

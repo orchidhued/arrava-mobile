@@ -11,7 +11,7 @@ class QuizMenuPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(
@@ -89,6 +89,9 @@ class QuizMenuPage extends StatelessWidget {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   Widget _buildMenuCard({

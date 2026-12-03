@@ -38,21 +38,21 @@ class MentorAttendanceService {
     );
   }
 
-  static Future<MentorSession> fetchSession(int id) async {
+  static Future<MentorSession> fetchSession(String id) async {
     final response = await ApiClient.get(ApiConstants.mentorSession(id));
     return MentorSession.fromJson(
       ApiData.map(response, 'Format detail sesi tidak valid.'),
     );
   }
 
-  static Future<MentorReport> fetchReport(int id) async {
+  static Future<MentorReport> fetchReport(String id) async {
     final response = await ApiClient.get(ApiConstants.mentorSessionReport(id));
     return MentorReport.fromJson(
       ApiData.map(response, 'Format rekap absensi mentor tidak valid.'),
     );
   }
 
-  static Future<MentorSession> closeSession(int id) async {
+  static Future<MentorSession> closeSession(String id) async {
     final response = await ApiClient.patch(ApiConstants.mentorSessionClose(id));
     return MentorSession.fromJson(
       ApiData.map(response, 'Format respons penutupan sesi tidak valid.'),
