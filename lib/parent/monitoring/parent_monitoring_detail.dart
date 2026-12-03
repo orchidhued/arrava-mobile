@@ -51,9 +51,7 @@ class ParentMonitoringDetail extends StatelessWidget {
           menu.title,
           style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
         ),
-        Text(
-          (student['nama_pengguna'] ?? student['nama'])?.toString() ?? 'Ananda',
-        ),
+        Text(student.studentDisplayName),
         const SizedBox(height: 16),
         ..._buildContent(context),
       ],
@@ -136,10 +134,7 @@ class ParentMonitoringDetail extends StatelessWidget {
                 ),
               ),
           ] else
-            ParentMaterialsList(
-              jenjangId:
-                  (student['kode_jenjang'] ?? student['id_jenjang'])?.toString(),
-            ),
+            ParentMaterialsList(jenjangCode: student.educationLevelCode),
         ];
       case ParentMonitoringMenu.quizzes:
         return [
@@ -183,10 +178,9 @@ class ParentMonitoringDetail extends StatelessWidget {
         ];
       case ParentMonitoringMenu.attendance:
         final provider = context.watch<NotificationProvider>();
-        final childId =
-            (student['id_pengguna'] ?? student['id_user'])?.toString();
+        final childId = student.studentId;
         final notifications = provider.notifications.where(
-          (item) => childId != null && childId.isNotEmpty && item.anakId == childId,
+          (item) => childId != null && item.anakId == childId,
         );
         return [
           if (attendanceRecords.isNotEmpty) ...[

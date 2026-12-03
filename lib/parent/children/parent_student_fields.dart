@@ -1,5 +1,11 @@
 extension ParentStudentFields on Map<String, dynamic> {
-  String? get studentId => (this['id_pengguna'] ?? this['id_user'])?.toString();
+  String? get studentId {
+    for (final field in ['id_pengguna', 'id_user']) {
+      final id = this[field]?.toString().trim();
+      if (id != null && id.isNotEmpty) return id;
+    }
+    return null;
+  }
 
   String? get studentName {
     for (final field in ['nama_pengguna', 'nama']) {

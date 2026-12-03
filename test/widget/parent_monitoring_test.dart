@@ -24,6 +24,7 @@ void main() {
               },
               {'id_pengguna': 'PGN-0005', 'nama_pengguna': 'Rafi'},
               {'id_user': 6, 'nama': 'Ali'},
+              {'id_pengguna': 'PGN-0007', 'nama_pengguna': ' '},
             ],
             selectedStudentId: 'PGN-0004',
             onSelect: (id) => selectedId = id,
@@ -38,6 +39,8 @@ void main() {
       isTrue,
     );
     expect(find.text('Nama lama'), findsNothing);
+    expect(find.text('Nama belum tersedia'), findsOneWidget);
+    expect(find.text('?'), findsOneWidget);
     await tester.tap(find.text('Rafi'));
     expect(selectedId, 'PGN-0005');
     await tester.tap(find.text('Ali'));
