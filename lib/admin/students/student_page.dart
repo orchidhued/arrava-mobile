@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/dashboard_service.dart';
+import '../../services/student_service.dart';
+import 'student_placement_dialog.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/student_style_filter_bar.dart';
 
@@ -33,6 +35,13 @@ class _StudentPageState extends State<StudentPage> {
 
   bool _isLoading = true;
   List<Map<String, dynamic>> _students = [];
+  final Set<String> _updatingStudentStatus = <String>{};
+  final Set<String> _expandedStudentIds = <String>{};
+  final Set<String> _loadingStudentDetails = <String>{};
+  final Map<String, Map<String, dynamic>> _studentDetails = {};
+  final Map<String, String> _studentDetailErrors = {};
+  final Map<String, LayerLink> _studentCardLinks = {};
+  final Map<String, OverlayEntry> _studentDetailsOverlays = {};
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -58,6 +67,10 @@ class _StudentPageState extends State<StudentPage> {
 
   @override
   void dispose() {
+    for (final entry in _studentDetailsOverlays.values) {
+      entry.remove();
+      entry.dispose();
+    }
     _searchController.dispose();
     super.dispose();
   }
@@ -76,6 +89,196 @@ class _StudentPageState extends State<StudentPage> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _editStudentPlacement(Map<String, dynamic> student) async {
+    final id = _studentId(student);
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ID siswa tidak tersedia dari server.')),
+      );
+      return;
+    }
+
+    final message = await showDialog<String>(
+      context: context,
+      builder: (_) => StudentPlacementDialog(student: student, studentId: id),
+    );
+    if (!mounted || message == null) return;
+    await _loadStudents();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _toggleStudentStatus(Map<String, dynamic> student) async {
+    final id = _studentId(student);
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ID siswa tidak tersedia dari server.')),
+      );
+      return;
+    }
+    if (_updatingStudentStatus.contains(id)) return;
+
+    final currentStatus =
+        (student['status'] ?? student['status_akun'] ?? 'Aktif')
+            .toString()
+            .trim();
+    final nextStatus = currentStatus.toLowerCase() == 'nonaktif'
+        ? 'Aktif'
+        : 'Nonaktif';
+    if (nextStatus == 'Nonaktif') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Nonaktifkan akun siswa?'),
+          content: const Text(
+            'Siswa tidak dapat menggunakan akunnya selama status nonaktif.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Nonaktifkan'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+
+    setState(() => _updatingStudentStatus.add(id));
+    try {
+      final message = await StudentService.updateStatus(
+        studentId: id,
+        status: nextStatus,
+      );
+      if (!mounted) return;
+      setState(() => student['status'] = nextStatus);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingStudentStatus.remove(id));
+    }
+  }
+
+  Future<void> _toggleStudentDetails(Map<String, dynamic> student) async {
+    final id = _studentId(student);
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ID siswa tidak tersedia dari server.')),
+      );
+      return;
+    }
+
+    if (_expandedStudentIds.contains(id)) {
+      _closeStudentDetails(id);
+      return;
+    }
+
+    setState(() => _expandedStudentIds.add(id));
+    _showStudentDetailsOverlay(id);
+    if (_studentDetails.containsKey(id) ||
+        _loadingStudentDetails.contains(id)) {
+      return;
+    }
+    await _loadStudentDetails(id);
+  }
+
+  void _showStudentDetailsOverlay(String id) {
+    final existingEntry = _studentDetailsOverlays[id];
+    if (existingEntry != null) {
+      existingEntry.markNeedsBuild();
+      return;
+    }
+
+    final link = _studentCardLinks.putIfAbsent(id, LayerLink.new);
+    final entry = OverlayEntry(
+      builder: (context) => Positioned.fill(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            CompositedTransformFollower(
+              link: link,
+              targetAnchor: Alignment.bottomLeft,
+              followerAnchor: Alignment.bottomLeft,
+              showWhenUnlinked: false,
+              child: _StudentDetailsPopup(
+                key: ValueKey(id),
+                isOpen: _expandedStudentIds.contains(id),
+                onDismissed: () => _removeStudentDetailsOverlay(id),
+                child: SizedBox(
+                  width: MediaQuery.of(context).size.width - 40,
+                  child: _buildStudentDetails(id),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    _studentDetailsOverlays[id] = entry;
+    Overlay.of(context).insert(entry);
+  }
+
+  void _closeStudentDetails(String id) {
+    setState(() => _expandedStudentIds.remove(id));
+    _studentDetailsOverlays[id]?.markNeedsBuild();
+  }
+
+  void _removeStudentDetailsOverlay(String id) {
+    final entry = _studentDetailsOverlays.remove(id);
+    entry?.remove();
+    entry?.dispose();
+  }
+
+  Future<void> _loadStudentDetails(String id) async {
+    setState(() {
+      _loadingStudentDetails.add(id);
+      _studentDetailErrors.remove(id);
+    });
+    _studentDetailsOverlays[id]?.markNeedsBuild();
+    try {
+      final details = await StudentService.fetchStudentDetails(id);
+      if (!mounted) return;
+      setState(() => _studentDetails[id] = details);
+      _studentDetailsOverlays[id]?.markNeedsBuild();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _studentDetailErrors[id] = error.toString().replaceFirst(
+          'Exception: ',
+          '',
+        );
+      });
+      _studentDetailsOverlays[id]?.markNeedsBuild();
+    } finally {
+      if (mounted) {
+        setState(() => _loadingStudentDetails.remove(id));
+        _studentDetailsOverlays[id]?.markNeedsBuild();
+      }
+    }
+  }
+
+  String? _studentId(Map<String, dynamic> student) {
+    final value =
+        student['id_pengguna'] ??
+        student['id_user'] ??
+        student['id_siswa'] ??
+        student['id'];
+    final id = value?.toString().trim();
+    return id == null || id.isEmpty ? null : id;
   }
 
   String _getInitials(String name) {
@@ -111,10 +314,14 @@ class _StudentPageState extends State<StudentPage> {
     final q = _searchQuery.toLowerCase();
 
     return _students.where((s) {
-      final name = (s['nama'] ?? '').toString().toLowerCase();
+      final name = (s['nama'] ?? s['nama_pengguna'] ?? '')
+          .toString()
+          .toLowerCase();
       final nisn = (s['nisn'] ?? '').toString().toLowerCase();
       final email = (s['email'] ?? '').toString().toLowerCase();
-      final kelas = (s['kelas'] ?? '').toString().toLowerCase();
+      final kelas = (s['tingkat_kelas'] ?? s['kelas'] ?? '')
+          .toString()
+          .toLowerCase();
 
       final matchQuery =
           q.isEmpty ||
@@ -471,15 +678,29 @@ class _StudentPageState extends State<StudentPage> {
   // ============================================================
 
   Widget _buildStudentCard(Map<String, dynamic> student) {
-    final name = student['nama']?.toString() ?? 'Siswa';
+    final name =
+        student['nama']?.toString() ??
+        student['nama_pengguna']?.toString() ??
+        'Siswa';
     final nisn = student['nisn']?.toString() ?? '-';
-    final jenjang = student['jenjang']?.toString() ?? 'Umum';
+    final jenjang =
+        student['jenjang']?.toString() ??
+        student['nama_jenjang']?.toString() ??
+        'Umum';
+    final level =
+        student['tingkat_kelas']?.toString() ??
+        student['kelas']?.toString() ??
+        '-';
     final status = student['status']?.toString() ?? 'Aktif';
     final totalPoin = student['total_poin'] ?? 0;
     final initials = _getInitials(name);
     final photoUrl = _getStudentPhotoUrl(student);
+    final studentId = _studentId(student);
+    final isActive = status.toLowerCase() != 'nonaktif';
+    final isUpdatingStatus =
+        studentId != null && _updatingStudentStatus.contains(studentId);
 
-    return Container(
+    final card = Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -532,7 +753,7 @@ class _StudentPageState extends State<StudentPage> {
                       const SizedBox(height: 3),
 
                       Text(
-                        'NISN: $nisn • Jenjang $jenjang',
+                        'NISN: $nisn • $jenjang • $level',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.nunitoSans(
@@ -612,25 +833,266 @@ class _StudentPageState extends State<StudentPage> {
                 top: BorderSide(color: Color(0xFFE2F0FD), width: 1.2),
               ),
             ),
-            child: Row(
+            child: Column(
               children: [
-                const Icon(
-                  Icons.badge_outlined,
-                  size: 15,
-                  color: AppColors.textSecondary,
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.school_outlined,
+                      size: 15,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Jenjang dan kelas siswa',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _editStudentPlacement(student),
+                      icon: const Icon(Icons.edit_outlined, size: 15),
+                      label: const Text('Ubah'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
                 ),
-
-                const SizedBox(width: 6),
-
-                Text(
-                  'Siswa Pembelajar Terdaftar',
-                  style: GoogleFonts.nunitoSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                Row(
+                  children: [
+                    Icon(
+                      isActive
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.pause_circle_outline_rounded,
+                      size: 16,
+                      color: isActive
+                          ? AppColors.success
+                          : AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Status akun: ${isActive ? 'Aktif' : 'Nonaktif'}',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: studentId == null || isUpdatingStatus
+                          ? null
+                          : () => _toggleStudentStatus(student),
+                      icon: isUpdatingStatus
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              isActive
+                                  ? Icons.block_outlined
+                                  : Icons.check_circle_outline_rounded,
+                              size: 15,
+                            ),
+                      label: Text(
+                        isUpdatingStatus
+                            ? 'Menyimpan'
+                            : isActive
+                            ? 'Nonaktifkan'
+                            : 'Aktifkan',
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: isActive
+                            ? AppColors.error
+                            : AppColors.success,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => _toggleStudentDetails(student),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          studentId != null &&
+                                  _expandedStudentIds.contains(studentId)
+                              ? 'Tutup Info'
+                              : 'Lihat Info Selengkapnya',
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          studentId != null &&
+                                  _expandedStudentIds.contains(studentId)
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (studentId == null) return card;
+
+    return CompositedTransformTarget(
+      link: _studentCardLinks.putIfAbsent(studentId, LayerLink.new),
+      child: card,
+    );
+  }
+
+  Widget _buildStudentDetails(String studentId) {
+    final details = _studentDetails[studentId];
+    final parents = details?['orangtua'] is List
+        ? (details!['orangtua'] as List)
+              .map((parent) => parent.toString().trim())
+              .where((name) => name.isNotEmpty)
+              .toList()
+        : <String>[];
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeInOut,
+      alignment: Alignment.topCenter,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              offset: Offset(0, -4),
+              blurRadius: 12,
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _closeStudentDetails(studentId),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                label: const Text('Tutup Info'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+            if (_loadingStudentDetails.contains(studentId))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(
+                    color: AppColors.primary,
+                    strokeWidth: 2,
+                  ),
+                ),
+              )
+            else if (details == null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _studentDetailErrors[studentId] ??
+                        'Informasi siswa belum tersedia.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _loadStudentDetails(studentId),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Coba lagi'),
+                  ),
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _detailLine('NISN', details['nisn'] ?? 'Belum diisi'),
+                  _detailLine(
+                    'Tingkat Kelas',
+                    details['tingkat_kelas'] ?? 'Belum ditentukan',
+                  ),
+                  _detailLine(
+                    'Orang Tua',
+                    parents.isEmpty ? 'Belum terhubung' : parents.join(', '),
+                  ),
+                  _detailLine('Email', details['email'] ?? 'Belum ada email'),
+                  _detailLine(
+                    'Total Poin',
+                    '★ ${details['total_poin'] ?? 0} Poin',
+                    isLast: true,
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detailLine(String label, dynamic rawValue, {bool isLast = false}) {
+    final value = rawValue?.toString().trim();
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textTertiary,
+              ),
+            ),
+          ),
+          const Text(': ', style: TextStyle(fontSize: 12)),
+          Expanded(
+            child: Text(
+              value == null || value.isEmpty ? '-' : value,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -729,6 +1191,103 @@ class _StudentPageState extends State<StudentPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StudentDetailsPopup extends StatefulWidget {
+  const _StudentDetailsPopup({
+    super.key,
+    required this.isOpen,
+    required this.onDismissed,
+    required this.child,
+  });
+
+  final bool isOpen;
+  final VoidCallback onDismissed;
+  final Widget child;
+
+  @override
+  State<_StudentDetailsPopup> createState() => _StudentDetailsPopupState();
+}
+
+class _StudentDetailsPopupState extends State<_StudentDetailsPopup>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _progress;
+  bool _dismissalScheduled = false;
+  int _animationGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+      reverseDuration: const Duration(milliseconds: 220),
+    )..addStatusListener(_handleAnimationStatus);
+    _progress = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    if (widget.isOpen) _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _StudentDetailsPopup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isOpen == widget.isOpen) return;
+
+    _animationGeneration++;
+    if (widget.isOpen) {
+      _dismissalScheduled = false;
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status != AnimationStatus.dismissed ||
+        widget.isOpen ||
+        _dismissalScheduled) {
+      return;
+    }
+
+    _dismissalScheduled = true;
+    final generation = _animationGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !widget.isOpen && generation == _animationGeneration) {
+        widget.onDismissed();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !widget.isOpen,
+      child: FadeTransition(
+        opacity: _progress,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.06),
+            end: Offset.zero,
+          ).animate(_progress),
+          child: SizeTransition(
+            sizeFactor: _progress,
+            alignment: Alignment.bottomCenter,
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

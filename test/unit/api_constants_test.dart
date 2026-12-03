@@ -17,6 +17,15 @@ void main() {
       expect(ApiConstants.students, '/students');
     });
 
+    test('Student endpoints preserve Laravel string IDs', () {
+      expect(ApiConstants.studentById('PGN-001'), '/students/PGN-001');
+      expect(
+        ApiConstants.studentJenjang('PGN-001'),
+        '/students/PGN-001/jenjang',
+      );
+      expect(ApiConstants.studentStatus('PGN-001'), '/students/PGN-001/status');
+    });
+
     test('BaseUrl should return valid URL containing /api', () {
       final url = Uri.parse(ApiConstants.baseUrl);
       expect(url.hasScheme, isTrue);
