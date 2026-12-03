@@ -8,10 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Anak Saya shows names and preserves string student IDs', (
+  testWidgets('Anak Saya opens the details for each child without selecting', (
     tester,
   ) async {
-    String? selectedId;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -21,13 +20,18 @@ void main() {
                 'id_pengguna': 'PGN-0004',
                 'nama_pengguna': ' Dina ',
                 'nama': 'Nama lama',
+                'jenjang': 'SMP',
+                'nisn': '1234567890',
+                'total_poin': 150,
               },
-              {'id_pengguna': 'PGN-0005', 'nama_pengguna': 'Rafi'},
+              {
+                'id_pengguna': 'PGN-0005',
+                'nama_pengguna': 'Rafi',
+                'jenjang': 'SD',
+              },
               {'id_user': 6, 'nama': 'Ali'},
+              {'id_pengguna': 'PGN-0007', 'nama_pengguna': ' '},
             ],
-            selectedStudentId: 'PGN-0004',
-            onSelect: (id) => selectedId = id,
-            onOpenMonitoring: () {},
           ),
         ),
       ),
@@ -35,13 +39,28 @@ void main() {
 
     expect(
       tester.widget<ListTile>(find.widgetWithText(ListTile, 'Dina')).selected,
-      isTrue,
+      isFalse,
     );
     expect(find.text('Nama lama'), findsNothing);
+    expect(find.text('Nama belum tersedia'), findsOneWidget);
+    expect(find.text('?'), findsOneWidget);
+    expect(find.text('Buka Monitoring'), findsNothing);
+
+    await tester.tap(find.text('Dina'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informasi Anak'), findsOneWidget);
+    expect(find.text('SMP'), findsOneWidget);
+    expect(find.text('1234567890'), findsOneWidget);
+    expect(find.text('150'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informasi Anak'), findsNothing);
     await tester.tap(find.text('Rafi'));
-    expect(selectedId, 'PGN-0005');
-    await tester.tap(find.text('Ali'));
-    expect(selectedId, '6');
+    await tester.pumpAndSettle();
+    expect(find.text('SD'), findsOneWidget);
+    expect(find.text('1234567890'), findsNothing);
+    expect(find.text('Total Poin'), findsNothing);
   });
 
   test('Attendance notifications preserve current and legacy student IDs', () {
