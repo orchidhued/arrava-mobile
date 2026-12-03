@@ -57,7 +57,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(title: 'Presensi', onNotificationTap: () {}),
@@ -144,6 +144,9 @@ class _AttendancePageState extends State<AttendancePage> {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   List<Widget> _buildSessionsByJenjang() {
@@ -152,7 +155,7 @@ class _AttendancePageState extends State<AttendancePage> {
       final kelas = session['kelas'] is Map
           ? Map<String, dynamic>.from(session['kelas'] as Map)
           : <String, dynamic>{};
-      final jenjang = kelas['jenjang']?.toString().trim();
+      final jenjang = (session['jenjang'] ?? kelas['jenjang'])?.toString().trim();
       grouped
           .putIfAbsent(
             jenjang == null || jenjang.isEmpty ? 'Jenjang lainnya' : jenjang,
@@ -183,11 +186,13 @@ class _AttendancePageState extends State<AttendancePage> {
     final kelas = session['kelas'] is Map
         ? Map<String, dynamic>.from(session['kelas'] as Map)
         : <String, dynamic>{};
-    final sessionId = int.tryParse(session['id_sesi']?.toString() ?? '');
-    final className = kelas['nama']?.toString() ?? 'Kelas';
-    final title = session['judul']?.toString() ?? 'Sesi presensi';
+    final sessionId = (session['kode_sesi'] ?? session['id_sesi'])?.toString();
+    final className =
+        (session['tingkat_kelas'] ?? kelas['nama'])?.toString() ?? 'Kelas';
+    final title =
+        (session['mapel'] ?? session['judul'])?.toString() ?? 'Sesi presensi';
     final meeting = session['pertemuan_ke']?.toString();
-    final jenjang = kelas['jenjang']?.toString();
+    final jenjang = (session['jenjang'] ?? kelas['jenjang'])?.toString();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -195,7 +200,7 @@ class _AttendancePageState extends State<AttendancePage> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
-          onTap: sessionId == null
+          onTap: sessionId == null || sessionId.isEmpty
               ? null
               : () async {
                   await Navigator.push(
@@ -395,7 +400,7 @@ class AttendanceActionMenu extends StatelessWidget {
             (
               icon: Icons.qr_code_2_rounded,
               title: 'Absensi Mentor',
-              subtitle: 'Buat sesi, tampilkan QR, dan lihat rekap',
+              subtitle: 'Lihat sesi, tampilkan QR, dan rekap presensi',
               page: const MentorSessionsPage(),
             ),
             (

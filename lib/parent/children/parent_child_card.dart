@@ -24,7 +24,8 @@ class ParentChildCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    student.studentDisplayName,
+                    (student['nama_pengguna'] ?? student['nama'])?.toString() ??
+                        'Ananda',
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w900),
                   ),
@@ -59,7 +60,8 @@ class ParentChildAvatar extends StatelessWidget {
     final photoUrl = ApiConstants.resolveMediaUrl(
       student['foto_profil']?.toString(),
     );
-    final name = student.studentName;
+    final name =
+        (student['nama_pengguna'] ?? student['nama'])?.toString().trim() ?? '';
     return CircleAvatar(
       radius: 23,
       backgroundColor: AppColors.primaryLight,

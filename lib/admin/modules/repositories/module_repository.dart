@@ -10,7 +10,7 @@ class ModuleRepository {
     String? search,
     String? status,
     String? jenjang,
-    int? mapel,
+    String? mapel,
   }) async {
     final response = await _service.fetchModules(
       search: search,
@@ -23,17 +23,20 @@ class ModuleRepository {
     return data.map((e) => ModuleModel.fromJson(e)).toList();
   }
 
-  Future<ModuleModel> getModuleById(int id) async {
+  Future<ModuleModel> getModuleById(String id) async {
     final response = await _service.fetchModuleById(id);
     return ModuleModel.fromJson(response['data']);
   }
 
-  Future<Map<String, dynamic>> completeModule(int id) async {
+  Future<Map<String, dynamic>> completeModule(String id) async {
     final response = await _service.completeModule(id);
     return response as Map<String, dynamic>;
   }
 
-  Future<ModuleQuizSubmitResult> submitModuleQuiz(int id, Map<int, int> answers) async {
+  Future<ModuleQuizSubmitResult> submitModuleQuiz(
+    String id,
+    Map<String, int> answers,
+  ) async {
     final response = await _service.submitModuleQuiz(id, answers);
     return ModuleQuizSubmitResult.fromJson(response as Map<String, dynamic>);
   }
@@ -43,12 +46,12 @@ class ModuleRepository {
     return ModuleModel.fromJson(response['data']);
   }
 
-  Future<ModuleModel> updateModule(int id, Map<String, dynamic> data) async {
+  Future<ModuleModel> updateModule(String id, Map<String, dynamic> data) async {
     final response = await _service.updateModule(id, data);
     return ModuleModel.fromJson(response['data']);
   }
 
-  Future<void> deleteModule(int id) async {
+  Future<void> deleteModule(String id) async {
     await _service.deleteModule(id);
   }
 }

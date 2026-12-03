@@ -26,8 +26,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _studentForm = GlobalKey<FormState>();
   final _parentForm = GlobalKey<FormState>();
   final _values = <String, String>{};
-  late Future<Map<String, String>> _levels;
+  late Future<List<_JenjangOption>> _levels;
   String? _level;
+  String? _grade;
   String? _error;
   bool _busy = false;
   bool _showParent = false;
@@ -39,15 +40,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     _levels = _loadLevels();
   }
 
-  Future<Map<String, String>> _loadLevels() async {
+  Future<List<_JenjangOption>> _loadLevels() async {
     final response = await ApiClient.get(
       '$_registration/jenjang',
       authenticated: false,
     );
-    return {
-      for (final level in response['data'] as List)
-        level['id_jenjang'].toString(): level['nama_tipe'].toString(),
-    };
+    return [
+      for (final item in response['data'] as List)
+        _JenjangOption.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
   }
 
   void _showStep({required bool parent}) {
@@ -59,7 +60,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _next() {
-    if (_level == null || !_studentForm.currentState!.validate()) return;
+    if (_level == null ||
+        _grade == null ||
+        !_studentForm.currentState!.validate()) {
+      return;
+    }
     _showStep(parent: true);
   }
 
@@ -76,7 +81,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           if (entry.value.isNotEmpty &&
               (entry.key != 'password_orangtua' || !_samePassword))
             entry.key: entry.value,
-        'id_jenjang': _level,
+        'kode_jenjang': _level,
+        'kode_tingkat_kelas': _grade,
       });
       final id = response['registration_id'];
       final email = response['email'];
@@ -131,8 +137,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         onChanged: (value) => _values[key] = password ? value : value.trim(),
         validator: (input) {
           final value = password ? input ?? '' : input?.trim() ?? '';
-          if (value.isEmpty)
+          if (value.isEmpty) {
             return optional ? validate?.call(value) : '$label wajib diisi.';
+          }
           if (keyboard == TextInputType.emailAddress &&
               !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value)) {
             return 'Masukkan alamat email yang valid.';
@@ -165,9 +172,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _field(
-          'nama',
+          'nama_pengguna',
           'Nama siswa',
-          validate: (value) => RegExp(r'^[a-zA-Z\s]{2,255}$').hasMatch(value)
+          validate: (value) => RegExp(r'^[a-zA-Z\s]{2,50}$').hasMatch(value)
               ? null
               : 'Masukkan nama siswa dengan huruf dan spasi.',
         ),
@@ -184,7 +191,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           'Nomor HP siswa',
           keyboard: TextInputType.phone,
         ),
-        FutureBuilder(
+        FutureBuilder<List<_JenjangOption>>(
           future: _levels,
           builder: (context, snapshot) {
             final levels = snapshot.data;
@@ -197,21 +204,76 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 child: const Text('Jenjang gagal dimuat. Coba lagi'),
               );
             }
-            return DropdownButtonFormField<String>(
-              initialValue: _level,
-              decoration: const InputDecoration(
-                labelText: 'Jenjang pendidikan',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final level in levels.entries)
-                  DropdownMenuItem(value: level.key, child: Text(level.value)),
+            _JenjangOption? selectedLevel;
+            for (final item in levels) {
+              if (item.kode == _level) {
+                selectedLevel = item;
+                break;
+              }
+            }
+            final grades = selectedLevel?.tingkatKelas ?? const <_GradeOption>[];
+            final validGrade = grades.any((g) => g.kode == _grade)
+                ? _grade
+                : null;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedLevel?.kode,
+                  decoration: const InputDecoration(
+                    labelText: 'Jenjang pendidikan',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final level in levels)
+                      DropdownMenuItem(
+                        value: level.kode,
+                        child: Text(level.nama),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) {
+                          _JenjangOption? nextLevel;
+                          for (final item in levels) {
+                            if (item.kode == value) {
+                              nextLevel = item;
+                              break;
+                            }
+                          }
+                          setState(() {
+                            _level = value;
+                            _grade = nextLevel != null &&
+                                    nextLevel.tingkatKelas.isNotEmpty
+                                ? nextLevel.tingkatKelas.first.kode
+                                : null;
+                          });
+                        },
+                  validator: (value) =>
+                      value == null ? 'Pilih jenjang pendidikan.' : null,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('grade-$_level'),
+                  initialValue: validGrade,
+                  decoration: const InputDecoration(
+                    labelText: 'Tingkat kelas',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final grade in grades)
+                      DropdownMenuItem(
+                        value: grade.kode,
+                        child: Text(grade.nama),
+                      ),
+                  ],
+                  onChanged: _busy || grades.isEmpty
+                      ? null
+                      : (value) => setState(() => _grade = value),
+                  validator: (value) =>
+                      value == null ? 'Pilih tingkat kelas.' : null,
+                ),
               ],
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _level = value),
-              validator: (value) =>
-                  value == null ? 'Pilih jenjang pendidikan.' : null,
             );
           },
         ),
@@ -225,7 +287,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: _level == null ? null : _next,
+          onPressed: _level == null || _grade == null ? null : _next,
           child: const Text('Lanjut: Data Orang Tua'),
         ),
       ],
@@ -261,10 +323,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           optional: true,
           keyboard: TextInputType.emailAddress,
           validate: (value) {
-            if (value.isEmpty)
+            if (value.isEmpty) {
               return _hasValue('nama_orangtua')
                   ? 'Email orang tua wajib diisi.'
                   : null;
+            }
             return value.toLowerCase() == _values['email']?.toLowerCase()
                 ? 'Gunakan email yang berbeda dari email siswa.'
                 : null;
@@ -662,6 +725,42 @@ class _RegistrationPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _GradeOption {
+  const _GradeOption({required this.kode, required this.nama});
+
+  final String kode;
+  final String nama;
+
+  factory _GradeOption.fromJson(Map<String, dynamic> json) => _GradeOption(
+    kode: json['kode_tingkat_kelas']?.toString() ?? '',
+    nama: json['nama_tingkat_kelas']?.toString() ?? '',
+  );
+}
+
+class _JenjangOption {
+  const _JenjangOption({
+    required this.kode,
+    required this.nama,
+    required this.tingkatKelas,
+  });
+
+  final String kode;
+  final String nama;
+  final List<_GradeOption> tingkatKelas;
+
+  factory _JenjangOption.fromJson(Map<String, dynamic> json) {
+    final gradesRaw = json['tingkat_kelas'] as List? ?? const [];
+    return _JenjangOption(
+      kode: json['kode_referensi']?.toString() ?? '',
+      nama: json['nama_referensi']?.toString() ?? '',
+      tingkatKelas: [
+        for (final g in gradesRaw)
+          _GradeOption.fromJson(Map<String, dynamic>.from(g as Map)),
+      ],
     );
   }
 }

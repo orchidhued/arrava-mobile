@@ -25,34 +25,89 @@ class AuthService {
     }
 
     if (data['success'] == true) {
-      final token = data['token'];
-      final user = data['user'];
-      if (token is! String || token.isEmpty || user is! Map) {
-        throw Exception('Respons login tidak lengkap.');
+      if (data['otp_required'] == true) {
+        final loginId = data['login_id'];
+        if (loginId is! String || loginId.isEmpty) {
+          throw Exception('Respons OTP login tidak lengkap.');
+        }
+        return data;
       }
-      await _saveUser(user);
-      await SecureStorage.setToken(token);
 
-      return data;
+      return _completeLoginSession(data);
     }
 
     throw Exception(data['message'] ?? 'Login gagal.');
   }
 
+  static Future<Map<String, dynamic>> verifyLoginOtp({
+    required String loginId,
+    required String code,
+  }) async {
+    final response = await ApiClient.post(
+      ApiConstants.loginOtp,
+      body: {'login_id': loginId, 'code': code},
+      authenticated: false,
+    );
+
+    if (response is Map<String, dynamic> && response['success'] == true) {
+      return _completeLoginSession(response);
+    }
+
+    throw Exception(
+      (response is Map ? response['message'] : null) ?? 'Verifikasi OTP gagal.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> resendLoginOtp({
+    required String loginId,
+  }) async {
+    final response = await ApiClient.post(
+      ApiConstants.loginOtpResend,
+      body: {'login_id': loginId},
+      authenticated: false,
+    );
+
+    if (response is Map<String, dynamic> && response['success'] == true) {
+      return response;
+    }
+
+    throw Exception(
+      (response is Map ? response['message'] : null) ??
+          'Gagal mengirim ulang kode OTP.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> _completeLoginSession(
+    Map<String, dynamic> data,
+  ) async {
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || token.isEmpty || user is! Map) {
+      throw Exception('Respons login tidak lengkap.');
+    }
+    await _saveUser(user);
+    await SecureStorage.setToken(token);
+
+    return data;
+  }
+
   static Future<void> _saveUser(Map user) async {
     await SecureStorage.write(
       'user_id',
-      (user['id_user'] ?? user['id_pengguna'])?.toString() ?? '',
+      (user['id_pengguna'] ?? user['id_user'])?.toString() ?? '',
     );
     await SecureStorage.write(
       'user_name',
-      (user['nama'] ?? user['nama_pengguna'])?.toString() ?? '',
+      (user['nama_pengguna'] ?? user['nama'])?.toString() ?? '',
     );
     await SecureStorage.write('user_email', user['email']?.toString() ?? '');
-    await SecureStorage.write('user_role', roleFor(user).toString());
+    await SecureStorage.write(
+      'user_role',
+      (user['kode_tipe_pengguna'] ?? user['id_tipeuser'])?.toString() ?? '',
+    );
     await SecureStorage.write(
       'user_jenjang',
-      user['id_jenjang']?.toString() ?? '',
+      (user['kode_jenjang'] ?? user['id_jenjang'])?.toString() ?? '',
     );
   }
 

@@ -7,7 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../services/attendance_service.dart';
 
 class AttendanceScannerPage extends StatefulWidget {
-  final int sessionId;
+  final String sessionId;
   final String sessionTitle;
   final String className;
 
@@ -68,7 +68,7 @@ class _AttendanceScannerPageState extends State<AttendanceScannerPage> {
         _isSubmitting = false;
         _resultMessage =
             result['pesan']?.toString() ?? 'Hasil scan diterima server.';
-        _resultName = student['nama']?.toString();
+        _resultName = (student['nama_pengguna'] ?? student['nama'])?.toString();
         _resultTime = result['waktu']?.toString();
         _isResultSuccess =
             status == 'hadir' || status == 'terlambat' || status == 'duplikat';

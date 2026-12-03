@@ -114,7 +114,8 @@ class _StudentQrSheetState extends State<StudentQrSheet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _value('nama', 'Siswa'),
+                    widget.user['nama_pengguna']?.toString() ??
+                        _value('nama', 'Siswa'),
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
@@ -248,7 +249,7 @@ class _StudentQrSheetState extends State<StudentQrSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${_value('nama', 'Siswa')} ⭐',
+                                  '${widget.user['nama_pengguna']?.toString() ?? _value('nama', 'Siswa')} ⭐',
                                   style: const TextStyle(
                                     fontSize: 15,
                                     color: _ink,

@@ -1,20 +1,20 @@
 class ModuleModel {
-  final int idModul;
+  final String idModul;
   final String judulModul;
   final String? fileMateri;
   final String? fileUrl;
   final String? tipeFile;
-  final int? idTipeModul;
+  final String? idTipeModul;
   final String? namaTipe;
-  final int? idJenjang;
+  final String? idJenjang;
   final String? namaJenjang;
-  final int? idTingkatKelas;
+  final String? idTingkatKelas;
   final String? namaTingkatKelas;
-  final int? idMapel;
+  final String? idMapel;
   final String? namaMapel;
-  final int? idPembuat;
+  final String? idPembuat;
   final String? namaPembuat;
-  final int? idQuiz;
+  final String? idQuiz;
   final String? quizJudul;
   final String? progressModul;
   final String? fotoModul;
@@ -33,6 +33,11 @@ class ModuleModel {
   final int nilaiQuiz;
   final bool isTuntas;
   final int poinDidapat;
+
+  // Statistik siswa (untuk Admin / Guru)
+  final int jumlahSiswaBuka;
+  final int jumlahSiswaSelesai;
+  final int totalSiswa;
 
   // Konten catatan & soal modul mandiri
   final List<ModuleNoteModel> catatan;
@@ -71,11 +76,17 @@ class ModuleModel {
     this.nilaiQuiz = 0,
     this.isTuntas = false,
     this.poinDidapat = 0,
+    this.jumlahSiswaBuka = 0,
+    this.jumlahSiswaSelesai = 0,
+    this.totalSiswa = 0,
     this.catatan = const [],
     this.soalModul = const [],
   });
 
-  bool get isDraft => progressModul?.toLowerCase() == 'draft';
+  bool get isDraft {
+    final s = progressModul?.toLowerCase();
+    return s == 'draft' || s == 'draf';
+  }
   bool get hasQuizModul => soalModul.isNotEmpty;
 
   String? get videoPlayUrl {
@@ -102,22 +113,22 @@ class ModuleModel {
   }
 
   ModuleModel copyWith({
-    int? idModul,
+    String? idModul,
     String? judulModul,
     String? fileMateri,
     String? fileUrl,
     String? tipeFile,
-    int? idTipeModul,
+    String? idTipeModul,
     String? namaTipe,
-    int? idJenjang,
+    String? idJenjang,
     String? namaJenjang,
-    int? idTingkatKelas,
+    String? idTingkatKelas,
     String? namaTingkatKelas,
-    int? idMapel,
+    String? idMapel,
     String? namaMapel,
-    int? idPembuat,
+    String? idPembuat,
     String? namaPembuat,
-    int? idQuiz,
+    String? idQuiz,
     String? quizJudul,
     String? progressModul,
     String? fotoModul,
@@ -134,6 +145,9 @@ class ModuleModel {
     int? nilaiQuiz,
     bool? isTuntas,
     int? poinDidapat,
+    int? jumlahSiswaBuka,
+    int? jumlahSiswaSelesai,
+    int? totalSiswa,
     List<ModuleNoteModel>? catatan,
     List<ModuleQuestionModel>? soalModul,
   }) {
@@ -170,6 +184,9 @@ class ModuleModel {
       nilaiQuiz: nilaiQuiz ?? this.nilaiQuiz,
       isTuntas: isTuntas ?? this.isTuntas,
       poinDidapat: poinDidapat ?? this.poinDidapat,
+      jumlahSiswaBuka: jumlahSiswaBuka ?? this.jumlahSiswaBuka,
+      jumlahSiswaSelesai: jumlahSiswaSelesai ?? this.jumlahSiswaSelesai,
+      totalSiswa: totalSiswa ?? this.totalSiswa,
       catatan: catatan ?? this.catatan,
       soalModul: soalModul ?? this.soalModul,
     );
@@ -178,6 +195,23 @@ class ModuleModel {
   factory ModuleModel.fromJson(Map<String, dynamic> json) {
     final progres = json['progres'] as Map<String, dynamic>?;
     final quiz = json['quiz'] as Map<String, dynamic>?;
+    final stat = json['statistik_siswa'] as Map<String, dynamic>?;
+
+    final int siswaBuka = json['jumlah_siswa_buka'] is int
+        ? json['jumlah_siswa_buka']
+        : (stat?['jumlah_buka'] is int
+            ? stat!['jumlah_buka']
+            : int.tryParse(json['jumlah_siswa_buka']?.toString() ?? stat?['jumlah_buka']?.toString() ?? '0') ?? 0);
+    final int siswaSelesai = json['jumlah_siswa_selesai'] is int
+        ? json['jumlah_siswa_selesai']
+        : (stat?['jumlah_selesai'] is int
+            ? stat!['jumlah_selesai']
+            : int.tryParse(json['jumlah_siswa_selesai']?.toString() ?? stat?['jumlah_selesai']?.toString() ?? '0') ?? 0);
+    final int siswaTotal = json['total_siswa'] is int
+        ? json['total_siswa']
+        : (stat?['total_siswa'] is int
+            ? stat!['total_siswa']
+            : int.tryParse(json['total_siswa']?.toString() ?? stat?['total_siswa']?.toString() ?? '0') ?? 0);
 
     final rawCatatan = json['catatan'] as List<dynamic>? ?? [];
     final catatanList = rawCatatan
@@ -189,72 +223,80 @@ class ModuleModel {
         .map((s) => ModuleQuestionModel.fromJson(s as Map<String, dynamic>))
         .toList();
 
+    final rawFileMateri =
+        (json['berkas_materi'] ?? json['file_materi'])?.toString();
+    final rawTipeFile =
+        (json['tipe_berkas'] ?? json['tipe_file'])?.toString();
+    final rawTipeModul =
+        (json['kode_tipe_modul'] ?? json['id_tipemodul'])?.toString();
+
     return ModuleModel(
-      idModul: json['id_modul'] is int
-          ? json['id_modul']
-          : int.tryParse(json['id_modul']?.toString() ?? '0') ?? 0,
+      idModul: (json['kode_modul'] ?? json['id_modul'])?.toString() ?? '',
       judulModul: json['judul_modul']?.toString() ?? '',
-      fileMateri: json['file_materi']?.toString(),
+      fileMateri: rawFileMateri,
       fileUrl: json['file_url']?.toString(),
-      tipeFile: json['tipe_file']?.toString(),
-      idTipeModul: json['id_tipemodul'] != null
-          ? int.tryParse(json['id_tipemodul'].toString())
-          : null,
+      tipeFile: rawTipeFile,
+      idTipeModul: rawTipeModul,
       namaTipe: json['nama_tipe']?.toString(),
-      idJenjang: json['id_jenjang'] != null
-          ? int.tryParse(json['id_jenjang'].toString())
-          : null,
+      idJenjang: (json['kode_jenjang'] ?? json['id_jenjang'])?.toString(),
       namaJenjang: json['nama_jenjang']?.toString(),
-      idTingkatKelas: json['id_tingkat_kelas'] != null
-          ? int.tryParse(json['id_tingkat_kelas'].toString())
-          : null,
+      idTingkatKelas:
+          (json['kode_tingkat_kelas'] ?? json['id_tingkat_kelas'])?.toString(),
       namaTingkatKelas: json['nama_tingkat_kelas']?.toString(),
-      idMapel: json['id_mapel'] != null
-          ? int.tryParse(json['id_mapel'].toString())
-          : null,
+      idMapel: (json['kode_mapel'] ?? json['id_mapel'])?.toString(),
       namaMapel: json['nama_mapel']?.toString(),
-      idPembuat: json['id_pembuat'] != null
-          ? int.tryParse(json['id_pembuat'].toString())
-          : null,
+      idPembuat: json['id_pembuat']?.toString(),
       namaPembuat: json['nama_pembuat']?.toString(),
-      idQuiz: json['id_quiz'] != null
-          ? int.tryParse(json['id_quiz'].toString())
-          : null,
-      quizJudul: quiz?['judul']?.toString(),
-      progressModul: json['progressModul']?.toString(),
+      idQuiz: (json['kode_kuis'] ?? json['id_quiz'])?.toString(),
+      quizJudul: (quiz?['judul_kuis'] ?? quiz?['judul'])?.toString(),
+      progressModul:
+          (json['status_modul'] ?? json['progressModul'])?.toString(),
       fotoModul: json['foto_modul']?.toString(),
       fotoUrl: json['foto_url']?.toString(),
       poinModul: json['poin_modul'] is int
           ? json['poin_modul']
           : int.tryParse(json['poin_modul']?.toString() ?? '50') ?? 50,
-      kkmQuiz: json['kkm_quiz'] is int
-          ? json['kkm_quiz']
-          : int.tryParse(json['kkm_quiz']?.toString() ?? '70') ?? 70,
+      kkmQuiz: (json['kkm_kuis'] ?? json['kkm_quiz']) is int
+          ? (json['kkm_kuis'] ?? json['kkm_quiz'])
+          : int.tryParse(
+                  (json['kkm_kuis'] ?? json['kkm_quiz'])?.toString() ?? '70',
+                ) ??
+                70,
       isVideo: json['is_video'] == true ||
-          json['id_tipemodul'] == 1 ||
+          rawTipeModul == 'MDL-VIDEO' ||
+          rawTipeModul == '1' ||
           (json['youtube_id'] != null &&
               json['youtube_id'].toString().isNotEmpty) ||
-          (json['file_materi'] != null &&
-              json['file_materi'].toString().contains('youtu')),
+          (rawFileMateri != null && rawFileMateri.contains('youtu')),
       isPdf: json['is_pdf'] == true ||
-          json['id_tipemodul'] == 2 ||
-          (json['tipe_file'] != null &&
-              json['tipe_file'].toString().toLowerCase() == 'pdf') ||
-          (json['file_materi'] != null &&
-              json['file_materi'].toString().toLowerCase().endsWith('.pdf')),
+          rawTipeModul == 'MDL-PDF' ||
+          rawTipeModul == '2' ||
+          (rawTipeFile != null && rawTipeFile.toLowerCase() == 'pdf') ||
+          (rawFileMateri != null &&
+              rawFileMateri.toLowerCase().endsWith('.pdf')),
       youtubeId: json['youtube_id']?.toString() ??
-          _extractYoutubeId(json['file_materi']?.toString()),
+          _extractYoutubeId(rawFileMateri),
       youtubeEmbedUrl: json['youtube_embed_url']?.toString(),
       isMateriSelesai: progres?['materi_selesai'] == true,
-      isQuizSelesai: progres?['quiz_selesai'] == true,
-      isQuizLulus: progres?['quiz_lulus'] == true,
-      nilaiQuiz: progres?['nilai_quiz'] is int
-          ? progres!['nilai_quiz']
-          : int.tryParse(progres?['nilai_quiz']?.toString() ?? '0') ?? 0,
-      isTuntas: progres?['is_tuntas'] == true,
+      isQuizSelesai:
+          (progres?['kuis_selesai'] ?? progres?['quiz_selesai']) == true,
+      isQuizLulus: (progres?['kuis_lulus'] ?? progres?['quiz_lulus']) == true,
+      nilaiQuiz: (progres?['nilai_kuis'] ?? progres?['nilai_quiz']) is int
+          ? (progres!['nilai_kuis'] ?? progres['nilai_quiz'])
+          : int.tryParse(
+                  (progres?['nilai_kuis'] ?? progres?['nilai_quiz'])
+                          ?.toString() ??
+                      '0',
+                ) ??
+                0,
+      isTuntas:
+          (progres?['status_tuntas'] ?? progres?['is_tuntas']) == true,
       poinDidapat: progres?['poin_didapat'] is int
           ? progres!['poin_didapat']
           : int.tryParse(progres?['poin_didapat']?.toString() ?? '0') ?? 0,
+      jumlahSiswaBuka: siswaBuka,
+      jumlahSiswaSelesai: siswaSelesai,
+      totalSiswa: siswaTotal,
       catatan: catatanList,
       soalModul: soalList,
     );
@@ -278,34 +320,37 @@ class ModuleModel {
 
   Map<String, dynamic> toJson() {
     return {
-      'id_modul': idModul,
+      'kode_modul': idModul,
       'judul_modul': judulModul,
-      'file_materi': fileMateri,
+      'berkas_materi': fileMateri,
       'file_url': fileUrl,
-      'tipe_file': tipeFile,
-      'id_tipemodul': idTipeModul,
+      'tipe_berkas': tipeFile,
+      'kode_tipe_modul': idTipeModul,
       'nama_tipe': namaTipe,
-      'id_jenjang': idJenjang,
+      'kode_jenjang': idJenjang,
       'nama_jenjang': namaJenjang,
-      'id_tingkat_kelas': idTingkatKelas,
+      'kode_tingkat_kelas': idTingkatKelas,
       'nama_tingkat_kelas': namaTingkatKelas,
-      'id_mapel': idMapel,
+      'kode_mapel': idMapel,
       'nama_mapel': namaMapel,
-      'id_quiz': idQuiz,
-      'progressModul': progressModul,
+      'kode_kuis': idQuiz,
+      'status_modul': progressModul,
       'foto_modul': fotoModul,
       'foto_url': fotoUrl,
       'poin_modul': poinModul,
-      'kkm_quiz': kkmQuiz,
+      'kkm_kuis': kkmQuiz,
       'is_video': isVideo,
       'is_pdf': isPdf,
       'youtube_id': youtubeId,
+      'jumlah_siswa_buka': jumlahSiswaBuka,
+      'jumlah_siswa_selesai': jumlahSiswaSelesai,
+      'total_siswa': totalSiswa,
     };
   }
 }
 
 class ModuleNoteModel {
-  final int idCatatan;
+  final String idCatatan;
   final String judul;
   final String isi;
   final int urutan;
@@ -318,21 +363,20 @@ class ModuleNoteModel {
   });
 
   factory ModuleNoteModel.fromJson(Map<String, dynamic> json) {
+    final rawUrutan = json['urutan_catatan'] ?? json['urutan'];
     return ModuleNoteModel(
-      idCatatan: json['id_catatan'] is int
-          ? json['id_catatan']
-          : int.tryParse(json['id_catatan']?.toString() ?? '0') ?? 0,
-      judul: json['judul']?.toString() ?? '',
-      isi: json['isi']?.toString() ?? '',
-      urutan: json['urutan'] is int
-          ? json['urutan']
-          : int.tryParse(json['urutan']?.toString() ?? '0') ?? 0,
+      idCatatan: (json['kode_catatan'] ?? json['id_catatan'])?.toString() ?? '',
+      judul: (json['judul_catatan'] ?? json['judul'])?.toString() ?? '',
+      isi: (json['isi_catatan'] ?? json['isi'])?.toString() ?? '',
+      urutan: rawUrutan is int
+          ? rawUrutan
+          : int.tryParse(rawUrutan?.toString() ?? '0') ?? 0,
     );
   }
 }
 
 class ModuleQuestionModel {
-  final int idSoal;
+  final String idSoal;
   final String pertanyaan;
   final int poin;
   final int urutan;
@@ -348,17 +392,18 @@ class ModuleQuestionModel {
 
   factory ModuleQuestionModel.fromJson(Map<String, dynamic> json) {
     final rawOptions = json['pilihan'] as List<dynamic>? ?? [];
+    final rawPoin = json['poin_soal'] ?? json['poin'];
+    final rawUrutan = json['urutan_soal'] ?? json['urutan'];
     return ModuleQuestionModel(
-      idSoal: json['id_soal'] is int
-          ? json['id_soal']
-          : int.tryParse(json['id_soal']?.toString() ?? '0') ?? 0,
-      pertanyaan: json['pertanyaan']?.toString() ?? '',
-      poin: json['poin'] is int
-          ? json['poin']
-          : int.tryParse(json['poin']?.toString() ?? '10') ?? 10,
-      urutan: json['urutan'] is int
-          ? json['urutan']
-          : int.tryParse(json['urutan']?.toString() ?? '0') ?? 0,
+      idSoal: (json['kode_soal'] ?? json['id_soal'])?.toString() ?? '',
+      pertanyaan:
+          (json['teks_pertanyaan'] ?? json['pertanyaan'])?.toString() ?? '',
+      poin: rawPoin is int
+          ? rawPoin
+          : int.tryParse(rawPoin?.toString() ?? '10') ?? 10,
+      urutan: rawUrutan is int
+          ? rawUrutan
+          : int.tryParse(rawUrutan?.toString() ?? '0') ?? 0,
       pilihan: rawOptions
           .map((opt) => ModuleOptionModel.fromJson(opt as Map<String, dynamic>))
           .toList(),
@@ -382,7 +427,7 @@ class ModuleOptionModel {
       idPilihan: json['id_pilihan'] is int
           ? json['id_pilihan']
           : int.tryParse(json['id_pilihan']?.toString() ?? '0') ?? 0,
-      label: json['label']?.toString() ?? '',
+      label: (json['label_pilihan'] ?? json['label'])?.toString() ?? '',
       teksPilihan: json['teks_pilihan']?.toString() ?? '',
     );
   }
@@ -426,8 +471,8 @@ class ModuleQuizSubmitResult {
       kkm: json['kkm'] is int
           ? json['kkm']
           : int.tryParse(json['kkm']?.toString() ?? '70') ?? 70,
-      isLulus: json['is_lulus'] == true,
-      isTuntas: json['is_tuntas'] == true,
+      isLulus: (json['status_lulus'] ?? json['is_lulus']) == true,
+      isTuntas: (json['status_tuntas'] ?? json['is_tuntas']) == true,
       materiSelesai: json['materi_selesai'] == true,
       poinDiberikan: json['poin_diberikan'] is int
           ? json['poin_diberikan']

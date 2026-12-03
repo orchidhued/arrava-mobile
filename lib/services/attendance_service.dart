@@ -45,7 +45,7 @@ class AttendanceService {
   }
 
   static Future<Map<String, dynamic>> scanStudent({
-    required int sessionId,
+    required String sessionId,
     required String token,
   }) async {
     final response = await ApiClient.post(
@@ -62,7 +62,7 @@ class AttendanceService {
     throw Exception('Format hasil scan dari server tidak valid.');
   }
 
-  static Future<Map<String, dynamic>> fetchSessionRecap(int sessionId) async {
+  static Future<Map<String, dynamic>> fetchSessionRecap(String sessionId) async {
     final response = await ApiClient.get(
       ApiConstants.attendanceRecap(sessionId),
     );
@@ -76,6 +76,31 @@ class AttendanceService {
       response is Map && response['message'] != null
           ? response['message'].toString()
           : 'Format rekap presensi dari server tidak valid.',
+    );
+  }
+
+  static Future<void> updateStudentStatus({
+    required String sessionId,
+    required String studentId,
+    required String status,
+    String? keterangan,
+  }) async {
+    final response = await ApiClient.patch(
+      ApiConstants.attendanceUpdateStudentStatus(sessionId, studentId),
+      body: {
+        'status_kehadiran': status,
+        if (keterangan != null && keterangan.trim().isNotEmpty)
+          'keterangan': keterangan.trim(),
+      },
+    );
+    if (response is Map && response['success'] == true) {
+      return;
+    }
+
+    throw Exception(
+      response is Map && response['message'] != null
+          ? response['message'].toString()
+          : 'Gagal memperbarui status presensi siswa.',
     );
   }
 }

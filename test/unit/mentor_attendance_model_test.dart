@@ -5,7 +5,7 @@ void main() {
   group('MentorSession', () {
     test('fromJson membaca daftar sesi tanpa token', () {
       final session = MentorSession.fromJson({
-        'id': 7,
+        'kode_sesi': 'SES-0007',
         'title': 'Absensi Senin',
         'starts_at': '2026-11-25T08:00:00+07:00',
         'expires_at': '2026-11-25T10:00:00+07:00',
@@ -15,7 +15,7 @@ void main() {
         'terlambat_count': 1,
       });
 
-      expect(session.id, 7);
+      expect(session.id, 'SES-0007');
       expect(session.title, 'Absensi Senin');
       expect(session.startsAt.hour, 8);
       expect(session.expiresAt.hour, 10);
@@ -30,7 +30,7 @@ void main() {
 
     test('fromJson membaca detail admin dengan token dan tautan', () {
       final session = MentorSession.fromJson({
-        'id': 1,
+        'kode_sesi': 'SES-0001',
         'title': 'X',
         'starts_at': '2026-11-25T08:00:00+07:00',
         'expires_at': '2026-11-25T09:00:00+07:00',
@@ -48,7 +48,7 @@ void main() {
 
     test('status expired diberi label Berakhir', () {
       final session = MentorSession.fromJson({
-        'id': 2,
+        'kode_sesi': 'SES-0002',
         'title': 'Y',
         'starts_at': '2026-11-25T08:00:00+07:00',
         'expires_at': '2026-11-25T09:00:00+07:00',
@@ -63,7 +63,7 @@ void main() {
     test('fromJson membaca ringkasan, yang sudah dan belum check-in', () {
       final report = MentorReport.fromJson({
         'sesi': {
-          'id': 3,
+          'kode_sesi': 'SES-0003',
           'title': 'Rekap',
           'starts_at': '2026-11-25T08:00:00+07:00',
           'expires_at': '2026-11-25T09:00:00+07:00',
@@ -72,21 +72,21 @@ void main() {
         'ringkasan': {'hadir': 1, 'terlambat': 1, 'belum': 2},
         'records': [
           {
-            'user_id': 5,
-            'nama': 'Guru A',
-            'status': 'hadir',
+            'id_pengguna': 'PGN-0005',
+            'nama_pengguna': 'Guru A',
+            'status_kehadiran': 'hadir',
             'checked_in_at': '2026-11-25T08:05:00+07:00',
           },
           {
-            'user_id': 6,
-            'nama': 'Guru B',
-            'status': 'terlambat',
+            'id_pengguna': 'PGN-0006',
+            'nama_pengguna': 'Guru B',
+            'status_kehadiran': 'terlambat',
             'checked_in_at': '2026-11-25T08:40:00+07:00',
           },
         ],
         'belum': [
-          {'user_id': 7, 'nama': 'Guru C'},
-          {'user_id': 8, 'nama': 'Guru D'},
+          {'id_pengguna': 'PGN-0007', 'nama_pengguna': 'Guru C'},
+          {'id_pengguna': 'PGN-0008', 'nama_pengguna': 'Guru D'},
         ],
       });
 
@@ -108,7 +108,7 @@ void main() {
   group('MentorCheckInResult & MyMentorRecord', () {
     test('status terlambat dikenali', () {
       final result = MentorCheckInResult.fromJson({
-        'status': 'terlambat',
+        'status_kehadiran': 'terlambat',
         'message': 'Check-in berhasil. Status: Terlambat pada pukul 08:40.',
         'checked_in_at': '2026-11-25T08:40:00+07:00',
       });
@@ -120,7 +120,7 @@ void main() {
     test('riwayat saya membaca judul, status, dan waktu', () {
       final record = MyMentorRecord.fromJson({
         'title': 'Absensi Senin',
-        'status': 'hadir',
+        'status_kehadiran': 'hadir',
         'checked_in_at': '2026-11-25T08:05:00+07:00',
       });
       expect(record.title, 'Absensi Senin');

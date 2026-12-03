@@ -67,7 +67,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted || loadSeq != _dashboardLoadSeq) return;
 
       final apiTheme = data['user'] is Map
-          ? (data['user'] as Map)['hero_theme']
+          ? ((data['user'] as Map)['tema_tampilan'] ??
+              (data['user'] as Map)['hero_theme'])
           : null;
 
       setState(() {
@@ -75,6 +76,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (themeRevAtStart == _heroThemeRevision && apiTheme != null) {
           _heroTheme = DashboardService.normalizeHeroTheme(apiTheme);
         } else if (data['user'] is Map) {
+          (data['user'] as Map)['tema_tampilan'] = _heroTheme;
           (data['user'] as Map)['hero_theme'] = _heroTheme;
         }
         _isLoading = false;
@@ -101,9 +103,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _heroTheme = updatedTheme;
           final userMap = _dashboardData?['user'];
           if (userMap is Map<String, dynamic>) {
+            userMap['tema_tampilan'] = updatedTheme;
             userMap['hero_theme'] = updatedTheme;
           } else if (userMap is Map) {
             _dashboardData!['user'] = Map<String, dynamic>.from(userMap)
+              ..['tema_tampilan'] = updatedTheme
               ..['hero_theme'] = updatedTheme;
           }
           _isSwitchingHero = false;
@@ -177,9 +181,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _heroTheme = normalized;
                 final userMap = _dashboardData?['user'];
                 if (userMap is Map<String, dynamic>) {
+                  userMap['tema_tampilan'] = normalized;
                   userMap['hero_theme'] = normalized;
                 } else if (userMap is Map && _dashboardData != null) {
                   _dashboardData!['user'] = Map<String, dynamic>.from(userMap)
+                    ..['tema_tampilan'] = normalized
                     ..['hero_theme'] = normalized;
                 }
               });
@@ -271,11 +277,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       setState(() => _currentIndex = 3);
                                     },
                                     onLeaderboardTap: () {
-                                      final jId = int.tryParse(user?['id_jenjang']?.toString() ?? '');
+                                      final jKode =
+                                          (user?['kode_jenjang'] ??
+                                                  user?['id_jenjang'])
+                                              ?.toString();
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => LeaderboardScreen(initialJenjangId: jId),
+                                          builder: (_) => LeaderboardScreen(
+                                            initialJenjangKode: jKode,
+                                          ),
                                         ),
                                       );
                                     },
@@ -299,11 +310,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       setState(() => _currentIndex = 3);
                                     },
                                     onLeaderboardTap: () {
-                                      final jId = int.tryParse(user?['id_jenjang']?.toString() ?? '');
+                                      final jKode =
+                                          (user?['kode_jenjang'] ??
+                                                  user?['id_jenjang'])
+                                              ?.toString();
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => LeaderboardScreen(initialJenjangId: jId),
+                                          builder: (_) => LeaderboardScreen(
+                                            initialJenjangKode: jKode,
+                                          ),
                                         ),
                                       );
                                     },
@@ -333,11 +349,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             },
                             onPresensiTap: () => _showAttendanceQr(),
                             onPeringkatTap: () {
-                              final jId = int.tryParse(user?['id_jenjang']?.toString() ?? '');
+                              final jKode =
+                                  (user?['kode_jenjang'] ?? user?['id_jenjang'])
+                                      ?.toString();
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => LeaderboardScreen(initialJenjangId: jId),
+                                  builder: (_) => LeaderboardScreen(
+                                    initialJenjangKode: jKode,
+                                  ),
                                 ),
                               );
                             },
@@ -720,11 +740,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     message: 'Papan Peringkat',
                     child: InkWell(
                       onTap: () {
-                        final jId = int.tryParse(user?['id_jenjang']?.toString() ?? '');
+                        final jKode =
+                            (user?['kode_jenjang'] ?? user?['id_jenjang'])
+                                ?.toString();
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => LeaderboardScreen(initialJenjangId: jId),
+                            builder: (_) => LeaderboardScreen(
+                              initialJenjangKode: jKode,
+                            ),
                           ),
                         );
                       },
@@ -1043,13 +1067,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             itemCount: riwayatList.length,
             itemBuilder: (context, index) {
               final riwayat = riwayatList[index];
-              final isLulus = riwayat['is_lulus'] == true;
+              final isLulus =
+                  (riwayat['status_lulus'] ?? riwayat['is_lulus']) == true;
               final color = isLulus ? _green : _orange;
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _RiwayatItem(
-                  judul: riwayat['judul']?.toString() ?? 'Kuis Pembelajaran',
+                  judul:
+                      (riwayat['judul_kuis'] ?? riwayat['judul'])?.toString() ??
+                      'Kuis Pembelajaran',
                   tanggal: riwayat['tanggal']?.toString() ?? 'Baru saja',
                   skor: '${riwayat['skor'] ?? 0}%',
                   icon: isLulus

@@ -11,12 +11,12 @@ import 'widgets/dungeon_floor_loader.dart';
 import 'widgets/dungeon_pixel_heart.dart';
 
 class DungeonGameplayPage extends StatefulWidget {
-  final int idMapel;
+  final String kodeMapel;
   final String namaMapel;
 
   const DungeonGameplayPage({
     super.key,
-    required this.idMapel,
+    required this.kodeMapel,
     required this.namaMapel,
   });
 
@@ -71,7 +71,7 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
 
   Future<void> _mulaiPetualangan() async {
     final prov = context.read<DungeonProvider>();
-    final success = await prov.mulaiPetualangan(widget.idMapel);
+    final success = await prov.mulaiPetualangan(widget.kodeMapel);
     if (!mounted) return;
 
     if (success) {
@@ -129,7 +129,7 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
 
     try {
       final hasil = await prov.jawabSoal(
-        idMapel: widget.idMapel,
+        kodeMapel: widget.kodeMapel,
         jawaban: jawaban,
       );
 
@@ -139,10 +139,14 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
           ? Map<String, dynamic>.from(hasil['status_sesi'] as Map)
           : null;
 
-      final bool isBenar = hasil['is_benar'] == true || hasil['benar'] == true;
+      final bool isBenar =
+          hasil['status_benar'] == true ||
+          hasil['is_benar'] == true ||
+          hasil['benar'] == true;
+      final dynamic rawNyawa =
+          statusSesi?['sisa_nyawa'] ?? statusSesi?['nyawa'];
       final bool isGameOver =
-          (statusSesi?['nyawa'] != null &&
-              (statusSesi!['nyawa'] as num).toInt() <= 0) ||
+          (rawNyawa != null && (rawNyawa as num).toInt() <= 0) ||
           (statusSesi?['selesai'] == true &&
               statusSesi?['alasan_selesai'] == 'game_over') ||
           hasil['is_game_over'] == true;
@@ -504,7 +508,7 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
 
     if (result == true) {
       if (!mounted) return true;
-      await context.read<DungeonProvider>().selesaiPetualangan(widget.idMapel);
+      await context.read<DungeonProvider>().selesaiPetualangan(widget.kodeMapel);
       return true;
     }
     return false;
@@ -842,7 +846,7 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
 
                   // Teks Pertanyaan Soal
                   Text(
-                    soal?['pertanyaan']?.toString() ?? 'Memuat soal...',
+                    (soal?['teks_pertanyaan'] ?? soal?['pertanyaan'])?.toString() ?? 'Memuat soal...',
                     style: GoogleFonts.nunitoSans(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
@@ -852,14 +856,14 @@ class _DungeonGameplayPageState extends State<DungeonGameplayPage>
                   ),
 
                   // Gambar Soal jika ada
-                  if (soal?['gambar'] != null &&
-                      soal!['gambar'].toString().isNotEmpty) ...[
+                  if ((soal?['foto_soal'] ?? soal?['gambar']) != null &&
+                      (soal?['foto_soal'] ?? soal?['gambar']).toString().isNotEmpty) ...[
                     const SizedBox(height: 14),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
                       child: Image.network(
                         ApiConstants.resolveMediaUrl(
-                              soal['gambar'].toString(),
+                              (soal?['foto_soal'] ?? soal?['gambar']).toString(),
                             ) ??
                             '',
                         fit: BoxFit.contain,

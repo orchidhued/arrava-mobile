@@ -12,7 +12,7 @@ import '../../../shared/widgets/status_badge.dart';
 /// Admin: rekap absensi mentor per sesi (sudah dan belum check-in).
 /// Dimuat ulang otomatis tiap 15 detik selama halaman terbuka.
 class MentorSessionReportPage extends StatefulWidget {
-  final int sessionId;
+  final String sessionId;
   final String sessionTitle;
 
   const MentorSessionReportPage({

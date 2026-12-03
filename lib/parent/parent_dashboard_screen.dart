@@ -43,25 +43,37 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     final id = selected?.studentId;
     if (selected == null || id == null) return selected;
 
-    final child = _children
-        .where((student) => student.studentId == id)
-        .firstOrNull;
-    if (child == null) return selected;
-
-    return {
-      ...selected,
-      'nama_pengguna': selected.studentName ?? child.studentName,
-      'foto_profil': selected['foto_profil'] ?? child['foto_profil'],
-    };
+  String? get _selectedStudentId {
+    final id = (_selectedStudent?['id_pengguna'] ?? _selectedStudent?['id_user'])
+        ?.toString();
+    return (id != null && id.isNotEmpty) ? id : null;
   }
-
-  String? get _selectedStudentId => _selectedStudent?.studentId;
 
   Map<String, dynamic> get _stats =>
       _dashboardData['stats'] as Map<String, dynamic>? ?? {};
 
   List<Map<String, dynamic>> get _activities =>
       (_dashboardData['recent_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _quizHistory =>
+      (_dashboardData['quiz_history'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      _activities;
+
+  List<Map<String, dynamic>> get _learningActivities =>
+      (_dashboardData['learning_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _moduleProgress =>
+      (_dashboardData['module_progress'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _attendanceRecords =>
+      (_dashboardData['attendance_records'] as List?)
           ?.cast<Map<String, dynamic>>() ??
       [];
 
@@ -146,15 +158,24 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             for (final student in children)
               ListTile(
                 leading: ParentChildAvatar(student: student),
-                title: Text(student.studentDisplayName),
-                selected: student.studentId == selectedId,
-                onTap: () => Navigator.pop(sheetContext, student.studentId),
+                title: Text(
+                  (student['nama_pengguna'] ?? student['nama'])?.toString() ??
+                      'Ananda',
+                ),
+                selected:
+                    (student['id_pengguna'] ?? student['id_user'])
+                        ?.toString() ==
+                    selectedId,
+                onTap: () => Navigator.pop(
+                  sheetContext,
+                  (student['id_pengguna'] ?? student['id_user'])?.toString(),
+                ),
               ),
           ],
         ),
       ),
     );
-    if (mounted && id != null && id != selectedId) {
+    if (mounted && id != null && id.isNotEmpty && id != selectedId) {
       await _loadParentData(studentId: id);
     }
   }
@@ -163,6 +184,13 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     final selected = _selectedStudent;
     if (selected == null) return const ParentNoChildCard();
 
+    final photo = _children
+        .where(
+          (student) =>
+              (student['id_pengguna'] ?? student['id_user'])?.toString() ==
+              _selectedStudentId,
+        )
+        .firstOrNull?['foto_profil'];
     return ParentChildCard(
       student: selected,
       onChange: _children.length > 1 ? _changeStudent : null,
@@ -281,7 +309,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             menu: menu,
             student: student,
             stats: _stats,
-            activities: _activities,
+            activities: _quizHistory,
+            learningActivities: _learningActivities,
+            moduleProgress: _moduleProgress,
+            attendanceRecords: _attendanceRecords,
             achievements: _achievements,
             onBack: () => _openTab(2),
           );

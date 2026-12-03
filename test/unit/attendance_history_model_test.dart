@@ -13,15 +13,15 @@ void main() {
             'label': 'Selasa, 27 Oktober 2026',
             'sesi': [
               {
-                'id_sesi': 11,
-                'judul': 'Presensi Selasa',
+                'kode_sesi': 'SES-0011',
+                'judul_sesi': 'Presensi Selasa',
                 'status': 'kedaluwarsa',
                 'presensi_count': 8,
                 'kelas': {'nama': 'Kelas A', 'jenjang': 'SD'},
               },
               {
-                'id_sesi': 12,
-                'judul': 'Presensi Tambahan',
+                'kode_sesi': 'SES-0012',
+                'judul_sesi': 'Presensi Tambahan',
                 'status': 'ditutup',
                 'presensi_count': 0,
                 'kelas': {'nama': 'Kelas B', 'jenjang': null},
@@ -37,7 +37,7 @@ void main() {
       expect(history.days.single.label, 'Selasa, 27 Oktober 2026');
 
       final first = history.days.single.sessions.first;
-      expect(first.id, 11);
+      expect(first.id, 'SES-0011');
       expect(first.className, 'Kelas A');
       expect(first.jenjang, 'SD');
       expect(first.attendanceCount, 8);

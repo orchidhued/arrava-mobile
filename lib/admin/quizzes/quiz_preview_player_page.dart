@@ -5,7 +5,7 @@ import 'models/quiz_model.dart';
 import 'repositories/quiz_repository.dart';
 
 class QuizPreviewPlayerPage extends StatefulWidget {
-  final int? quizId;
+  final String? quizId;
   final String title;
   final String jenjang;
   final String difficulty;
@@ -81,7 +81,7 @@ class _QuizPreviewPlayerPageState extends State<QuizPreviewPlayerPage> {
     }).toList();
   }
 
-  Future<void> _fetchRealQuestions(int quizId) async {
+  Future<void> _fetchRealQuestions(String quizId) async {
     setState(() => _isLoadingQuestions = true);
     try {
       final quiz = await QuizRepository().getQuizById(quizId);

@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/module_model.dart';
 import '../repositories/module_repository.dart';
 
 class ModuleProvider with ChangeNotifier {
   final ModuleRepository _repository;
 
-  ModuleProvider({ModuleRepository? repository}) : _repository = repository ?? ModuleRepository();
+  ModuleProvider({ModuleRepository? repository})
+    : _repository = repository ?? ModuleRepository();
 
   List<ModuleModel> _modules = [];
   List<ModuleModel> get modules => _modules;
@@ -22,8 +24,8 @@ class ModuleProvider with ChangeNotifier {
   Future<void> fetchModules({
     String? search,
     String? status,
-    int? jenjang,
-    int? mapel,
+    String? jenjang,
+    String? mapel,
   }) async {
     _isLoading = true;
     _error = null;
@@ -44,7 +46,7 @@ class ModuleProvider with ChangeNotifier {
     }
   }
 
-  Future<void> fetchModuleById(int id) async {
+  Future<void> fetchModuleById(String id) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -59,14 +61,15 @@ class ModuleProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> completeModule(int id) async {
+  Future<bool> completeModule(String id) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final response = await _repository.completeModule(id);
-      final isTuntas = response['is_tuntas'] == true;
+      final isTuntas =
+          (response['status_tuntas'] ?? response['is_tuntas']) == true;
       final poinDiberikan = response['poin_diberikan'] is int
           ? response['poin_diberikan']
           : int.tryParse(response['poin_diberikan']?.toString() ?? '0') ?? 0;
@@ -98,7 +101,9 @@ class ModuleProvider with ChangeNotifier {
   }
 
   Future<ModuleQuizSubmitResult?> submitModuleQuiz(
-      int id, Map<int, int> answers) async {
+    String id,
+    Map<String, int> answers,
+  ) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -112,8 +117,7 @@ class ModuleProvider with ChangeNotifier {
         _modules[index] = old.copyWith(
           isQuizSelesai: true,
           isQuizLulus: result.isLulus,
-          nilaiQuiz:
-              result.skor > old.nilaiQuiz ? result.skor : old.nilaiQuiz,
+          nilaiQuiz: result.skor > old.nilaiQuiz ? result.skor : old.nilaiQuiz,
           isTuntas: result.isTuntas,
           poinDidapat: old.poinDidapat + result.poinDiberikan,
         );
@@ -157,7 +161,7 @@ class ModuleProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> updateModule(int id, Map<String, dynamic> data) async {
+  Future<bool> updateModule(String id, Map<String, dynamic> data) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -178,7 +182,7 @@ class ModuleProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> deleteModule(int id) async {
+  Future<bool> deleteModule(String id) async {
     _isLoading = true;
     _error = null;
     notifyListeners();

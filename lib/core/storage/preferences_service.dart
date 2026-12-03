@@ -59,20 +59,16 @@ class PreferencesService {
 
   /// Menyimpan progres jawaban kuis sementara
   static Future<void> saveQuizDraft({
-    required int quizId,
-    required Map<int, String> answers,
+    required String quizId,
+    required Map<String, String> answers,
     required int currentIndex,
     int? remainingSeconds,
   }) async {
     try {
       final prefs = await _getInstance();
-      // Konversi key int ke string untuk JSON serialization
-      final stringAnswers = answers.map(
-        (key, value) => MapEntry(key.toString(), value),
-      );
       final payload = {
         'quizId': quizId,
-        'answers': stringAnswers,
+        'answers': answers,
         'currentIndex': currentIndex,
         'remainingSeconds': remainingSeconds,
         'updatedAt': DateTime.now().toIso8601String(),
@@ -82,7 +78,7 @@ class PreferencesService {
   }
 
   /// Mengambil draft kuis jika ada
-  static Future<Map<String, dynamic>?> getQuizDraft(int quizId) async {
+  static Future<Map<String, dynamic>?> getQuizDraft(String quizId) async {
     try {
       final prefs = await _getInstance();
       final raw = prefs.getString('$_draftPrefix$quizId');
@@ -91,12 +87,10 @@ class PreferencesService {
       final Map<String, dynamic> decoded = jsonDecode(raw);
       final rawAnswers = decoded['answers'] as Map<String, dynamic>? ?? {};
 
-      // Map kembali key string ke int
-      final Map<int, String> answers = {};
+      final Map<String, String> answers = {};
       rawAnswers.forEach((key, value) {
-        final intKey = int.tryParse(key);
-        if (intKey != null && value is String) {
-          answers[intKey] = value;
+        if (value is String) {
+          answers[key] = value;
         }
       });
 
@@ -113,7 +107,7 @@ class PreferencesService {
   }
 
   /// Memeriksa apakah ada draft kuis yang belum disubmit
-  static Future<bool> hasQuizDraft(int quizId) async {
+  static Future<bool> hasQuizDraft(String quizId) async {
     final prefs = await _getInstance();
     return prefs.containsKey('$_draftPrefix$quizId');
   }
@@ -133,7 +127,7 @@ class PreferencesService {
   }
 
   /// Menghapus draft kuis (misal setelah berhasil submit)
-  static Future<void> clearQuizDraft(int quizId) async {
+  static Future<void> clearQuizDraft(String quizId) async {
     try {
       final prefs = await _getInstance();
       await prefs.remove('$_draftPrefix$quizId');

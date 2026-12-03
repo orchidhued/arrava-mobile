@@ -45,22 +45,24 @@ class ParentChildrenPage extends StatelessWidget {
   }
 
   Widget _buildStudentTile(Map<String, dynamic> student) {
-    final id = student.studentId;
-    final isSelected = id != null && id == selectedStudentId;
+    final id = (student['id_pengguna'] ?? student['id_user'])?.toString();
+    final isSelected = id != null && id.isNotEmpty && id == selectedStudentId;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         selected: isSelected,
         selectedTileColor: AppColors.primaryLight,
         leading: ParentChildAvatar(student: student),
-        title: Text(student.studentDisplayName),
+        title: Text(
+          (student['nama_pengguna'] ?? student['nama'])?.toString() ?? 'Ananda',
+        ),
         subtitle: Text(
           'Jenjang ${student['jenjang'] ?? '-'} • NISN ${student['nisn'] ?? '-'}',
         ),
         trailing: Icon(
           isSelected ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
         ),
-        onTap: id == null || isSelected ? null : () => onSelect(id),
+        onTap: id == null || id.isEmpty || isSelected ? null : () => onSelect(id),
       ),
     );
   }

@@ -48,7 +48,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           if (name != null && name.trim().isNotEmpty) {
             _userName = name.trim();
           }
-          if (role == '2') {
+          if (role == 'PERAN-GURU' || role == '2') {
             _isTeacher = true;
           }
         });
@@ -64,10 +64,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           _adminData = data;
           if (data['user'] is Map) {
             final u = data['user'] as Map;
-            if (u['nama'] != null && u['nama'].toString().trim().isNotEmpty) {
-              _userName = u['nama'].toString().trim();
+            final nama =
+                (u['nama_pengguna'] ?? u['nama'])?.toString().trim() ?? '';
+            if (nama.isNotEmpty) {
+              _userName = nama;
             }
-            if (u['id_tipeuser']?.toString() == '2') {
+            final role =
+                (u['kode_tipe_pengguna'] ?? u['id_tipeuser'])?.toString() ?? '';
+            if (role == 'PERAN-GURU' || role == '2') {
               _isTeacher = true;
             }
           }
@@ -820,7 +824,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             )
           : Column(
               children: students.map((s) {
-                final nama = s['nama']?.toString() ?? 'Siswa';
+                final nama =
+                    (s['nama_pengguna'] ?? s['nama'])?.toString() ?? 'Siswa';
                 final email = s['email']?.toString() ?? '-';
                 final timeAgo = s['created_at']?.toString() ?? '-';
                 final initial = nama.isNotEmpty ? nama[0].toUpperCase() : 'S';

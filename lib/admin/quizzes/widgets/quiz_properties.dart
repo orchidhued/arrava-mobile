@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/api_constants.dart';
@@ -13,8 +14,8 @@ class QuizProperties extends StatelessWidget {
 
   // Quiz-level properties
   final String level;
-  final int? idTingkatKelas;
-  final int? idMapel;
+  final String? idTingkatKelas;
+  final String? idMapel;
   final String difficulty;
   final String modePengerjaan;
   final int durasiTotalMenit;
@@ -32,8 +33,8 @@ class QuizProperties extends StatelessWidget {
   final ValueChanged<int> onChangedTimeLimit;
   final ValueChanged<int> onChangedPoints;
   final ValueChanged<String> onChangedLevel;
-  final ValueChanged<int?>? onChangedTingkatKelas;
-  final ValueChanged<int?> onChangedMapel;
+  final ValueChanged<String?>? onChangedTingkatKelas;
+  final ValueChanged<String?> onChangedMapel;
   final ValueChanged<String> onChangedDifficulty;
   final ValueChanged<String> onChangedMode;
   final ValueChanged<int> onChangedDurasiTotal;
@@ -129,7 +130,11 @@ class QuizProperties extends StatelessWidget {
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.flash_on_rounded, color: Color(0xFF2563EB), size: 18),
+                child: const Icon(
+                  Icons.flash_on_rounded,
+                  color: Color(0xFF2563EB),
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -163,7 +168,9 @@ class QuizProperties extends StatelessWidget {
               Expanded(
                 child: _buildSmallSetting(
                   icon: Icons.timer_outlined,
-                  iconColor: isWayground ? const Color(0xFFF43F5E) : const Color(0xFF94A3B8),
+                  iconColor: isWayground
+                      ? const Color(0xFFF43F5E)
+                      : const Color(0xFF94A3B8),
                   title: 'Timer Soal',
                   child: Opacity(
                     opacity: isWayground ? 1.0 : 0.5,
@@ -257,7 +264,11 @@ class QuizProperties extends StatelessWidget {
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.settings_outlined, color: Color(0xFF059669), size: 18),
+                child: const Icon(
+                  Icons.settings_outlined,
+                  color: Color(0xFF059669),
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -332,23 +343,28 @@ class QuizProperties extends StatelessWidget {
 
   // Dropdown Tingkat Kelas
   Widget _buildTingkatKelasDropdown() {
-    int? currentJenjangId;
+    String? currentJenjangKode;
     if (level.contains('SD')) {
-      currentJenjangId = 1;
+      currentJenjangKode = 'JNJ-SD';
     } else if (level.contains('SMP')) {
-      currentJenjangId = 2;
+      currentJenjangKode = 'JNJ-SMP';
     } else if (level.contains('SMA')) {
-      currentJenjangId = 3;
+      currentJenjangKode = 'JNJ-SMA';
     }
 
     final filteredKelas = availableTingkatKelas.where((tk) {
-      if (currentJenjangId != null) {
-        return tk.idJenjang == currentJenjangId;
+      if (currentJenjangKode != null) {
+        return tk.idJenjang == currentJenjangKode ||
+            (currentJenjangKode == 'JNJ-SD' && tk.idJenjang == '1') ||
+            (currentJenjangKode == 'JNJ-SMP' && tk.idJenjang == '2') ||
+            (currentJenjangKode == 'JNJ-SMA' && tk.idJenjang == '3');
       }
       return true;
     }).toList();
 
-    final hasMatchingValue = idTingkatKelas == null || filteredKelas.any((tk) => tk.idTingkat == idTingkatKelas);
+    final hasMatchingValue =
+        idTingkatKelas == null ||
+        filteredKelas.any((tk) => tk.idTingkat == idTingkatKelas);
     final effectiveValue = hasMatchingValue ? idTingkatKelas : null;
 
     return Column(
@@ -369,13 +385,17 @@ class QuizProperties extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<int?>(
-          value: effectiveValue,
+        DropdownButtonFormField<String?>(
+          initialValue: effectiveValue,
           isExpanded: true,
           decoration: _inputDecoration(),
-          icon: const Icon(Icons.expand_more, size: 19, color: Color(0xFF94A3B8)),
+          icon: const Icon(
+            Icons.expand_more,
+            size: 19,
+            color: Color(0xFF94A3B8),
+          ),
           items: [
-            const DropdownMenuItem<int?>(
+            const DropdownMenuItem<String?>(
               value: null,
               child: Text(
                 'Semua Kelas (Umum Sejenjang)',
@@ -388,7 +408,7 @@ class QuizProperties extends StatelessWidget {
               ),
             ),
             ...filteredKelas.map((tk) {
-              return DropdownMenuItem<int?>(
+              return DropdownMenuItem<String?>(
                 value: tk.idTingkat,
                 child: Text(
                   tk.nama,
@@ -439,7 +459,10 @@ class QuizProperties extends StatelessWidget {
               ),
             ),
             SizedBox(width: 4),
-            Text('*', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+            Text(
+              '*',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -447,7 +470,11 @@ class QuizProperties extends StatelessWidget {
           initialValue: selectedLevel,
           isExpanded: true,
           decoration: _inputDecoration(),
-          icon: const Icon(Icons.expand_more, size: 19, color: Color(0xFF94A3B8)),
+          icon: const Icon(
+            Icons.expand_more,
+            size: 19,
+            color: Color(0xFF94A3B8),
+          ),
           items: levels.map((lvl) {
             return DropdownMenuItem<String>(
               value: lvl,
@@ -475,11 +502,17 @@ class QuizProperties extends StatelessWidget {
     // Filter mapel berdasarkan level/jenjang
     final filteredMapels = availableMapels.where((m) {
       final nameLower = m.namaMapel.toLowerCase();
-      final isSmaOnly = m.idJenjang == 3 ||
+      final isSmaOnly =
+          m.idJenjang == 'JNJ-SMA' ||
+          m.idJenjang == '3' ||
           nameLower.contains('fisika') ||
           nameLower.contains('kimia') ||
           nameLower.contains('biologi');
-      final isIpaIpsUmum = m.idMapel == 4 || m.idMapel == 5 ||
+      final isIpaIpsUmum =
+          m.idMapel == 'IPA' ||
+          m.idMapel == 'IPS' ||
+          m.idMapel == '4' ||
+          m.idMapel == '5' ||
           nameLower.contains('ilmu pengetahuan alam') ||
           nameLower.contains('ilmu pengetahuan sosial');
 
@@ -493,8 +526,9 @@ class QuizProperties extends StatelessWidget {
       return true;
     }).toList();
 
-    final bool hasMatch = idMapel != null && filteredMapels.any((m) => m.idMapel == idMapel);
-    final int? selectedValue = hasMatch ? idMapel : null;
+    final bool hasMatch =
+        idMapel != null && filteredMapels.any((m) => m.idMapel == idMapel);
+    final String? selectedValue = hasMatch ? idMapel : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,19 +548,27 @@ class QuizProperties extends StatelessWidget {
             SizedBox(width: 6),
             Text(
               '(Opsional)',
-              style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+              style: TextStyle(
+                fontSize: 9.5,
+                color: Color(0xFF94A3B8),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<int?>(
+        DropdownButtonFormField<String?>(
           key: ValueKey('mapel_${level}_$selectedValue'),
           initialValue: selectedValue,
           isExpanded: true,
           decoration: _inputDecoration(),
-          icon: const Icon(Icons.expand_more, size: 19, color: Color(0xFF94A3B8)),
+          icon: const Icon(
+            Icons.expand_more,
+            size: 19,
+            color: Color(0xFF94A3B8),
+          ),
           items: [
-            const DropdownMenuItem<int?>(
+            const DropdownMenuItem<String?>(
               value: null,
               child: Text(
                 '-- Tanpa Mapel / Umum --',
@@ -538,10 +580,13 @@ class QuizProperties extends StatelessWidget {
               ),
             ),
             ...filteredMapels.map((mapel) {
-              return DropdownMenuItem<int?>(
+              return DropdownMenuItem<String?>(
                 value: mapel.idMapel,
                 child: Text(
-                  mapel.namaMapel + (mapel.namaJenjang != null ? ' (${mapel.namaJenjang})' : ''),
+                  mapel.namaMapel +
+                      (mapel.namaJenjang != null
+                          ? ' (${mapel.namaJenjang})'
+                          : ''),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
@@ -603,7 +648,9 @@ class QuizProperties extends StatelessWidget {
                           : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: selected ? selectedColor : const Color(0xFFE2E8F0),
+                        color: selected
+                            ? selectedColor
+                            : const Color(0xFFE2E8F0),
                         width: selected ? 1.5 : 1,
                       ),
                     ),
@@ -612,8 +659,12 @@ class QuizProperties extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                        color: selected ? selectedColor : const Color(0xFF475569),
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: selected
+                            ? selectedColor
+                            : const Color(0xFF475569),
                       ),
                     ),
                   ),
@@ -665,10 +716,14 @@ class QuizProperties extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isWayground ? const Color(0xFFEFF6FF) : Colors.white,
+                      color: isWayground
+                          ? const Color(0xFFEFF6FF)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: isWayground ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                        color: isWayground
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFFE2E8F0),
                         width: isWayground ? 1.5 : 1,
                       ),
                     ),
@@ -680,7 +735,9 @@ class QuizProperties extends StatelessWidget {
                             Icon(
                               Icons.bolt_rounded,
                               size: 16,
-                              color: isWayground ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              color: isWayground
+                                  ? const Color(0xFF2563EB)
+                                  : const Color(0xFF64748B),
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -689,7 +746,9 @@ class QuizProperties extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: isWayground ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                                  color: isWayground
+                                      ? const Color(0xFF1D4ED8)
+                                      : const Color(0xFF1E293B),
                                 ),
                               ),
                             ),
@@ -698,7 +757,10 @@ class QuizProperties extends StatelessWidget {
                         const SizedBox(height: 4),
                         const Text(
                           'Timer per soal (Kahoot style)',
-                          style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ],
                     ),
@@ -714,10 +776,14 @@ class QuizProperties extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: !isWayground ? const Color(0xFFEFF6FF) : Colors.white,
+                      color: !isWayground
+                          ? const Color(0xFFEFF6FF)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
-                        color: !isWayground ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                        color: !isWayground
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFFE2E8F0),
                         width: !isWayground ? 1.5 : 1,
                       ),
                     ),
@@ -729,7 +795,9 @@ class QuizProperties extends StatelessWidget {
                             Icon(
                               Icons.timer_outlined,
                               size: 16,
-                              color: !isWayground ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+                              color: !isWayground
+                                  ? const Color(0xFF2563EB)
+                                  : const Color(0xFF64748B),
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -738,7 +806,9 @@ class QuizProperties extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: !isWayground ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                                  color: !isWayground
+                                      ? const Color(0xFF1D4ED8)
+                                      : const Color(0xFF1E293B),
                                 ),
                               ),
                             ),
@@ -747,7 +817,10 @@ class QuizProperties extends StatelessWidget {
                         const SizedBox(height: 4),
                         const Text(
                           'Waktu total seluruh kuis',
-                          style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                       ],
                     ),
@@ -774,7 +847,11 @@ class QuizProperties extends StatelessWidget {
                   const Expanded(
                     child: Text(
                       'Total Durasi Pengerjaan:',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E293B),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -784,13 +861,24 @@ class QuizProperties extends StatelessWidget {
                       isExpanded: true,
                       decoration: const InputDecoration(
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 7,
+                        ),
                         border: OutlineInputBorder(),
                       ),
-                      items: const [10, 15, 20, 30, 45, 60, 90, 120, 180].map((m) {
+                      items: const [10, 15, 20, 30, 45, 60, 90, 120, 180].map((
+                        m,
+                      ) {
                         return DropdownMenuItem<int>(
                           value: m,
-                          child: Text('$m Menit', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
+                          child: Text(
+                            '$m Menit',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         );
                       }).toList(),
                       onChanged: (val) {
@@ -821,11 +909,19 @@ class QuizProperties extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.visibility_outlined, size: 16, color: Color(0xFF6366F1)),
+              Icon(
+                Icons.visibility_outlined,
+                size: 16,
+                color: Color(0xFF6366F1),
+              ),
               SizedBox(width: 6),
               Text(
                 'Tampilan Info Kuis Bagi Siswa',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
+                ),
               ),
             ],
           ),
@@ -844,7 +940,11 @@ class QuizProperties extends StatelessWidget {
                   activeColor: Color(0xFF2563EB),
                   title: Text(
                     'Preview Soal Lengkap',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
                   ),
                   subtitle: Text(
                     'Menampilkan ringkasan jenis soal, estimasi waktu, poin, dan cuplikan pertanyaan.',
@@ -859,7 +959,11 @@ class QuizProperties extends StatelessWidget {
                   activeColor: Color(0xFF2563EB),
                   title: Text(
                     'Hanya Tipe Soal Saja',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
                   ),
                   subtitle: Text(
                     'Hanya menampilkan ringkasan jenis soal. Pertanyaan dirahasiakan sebelum mulai kuis.',
@@ -888,12 +992,20 @@ class QuizProperties extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.event_busy_outlined, size: 16, color: Color(0xFFF43F5E)),
+              const Icon(
+                Icons.event_busy_outlined,
+                size: 16,
+                color: Color(0xFFF43F5E),
+              ),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
                   'Batas Waktu Pengerjaan Kuis',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
                 ),
               ),
               Switch(
@@ -904,7 +1016,9 @@ class QuizProperties extends StatelessWidget {
             ],
           ),
           Text(
-            neverExpire ? 'Kuis tidak pernah kedaluwarsa (dapat diakses kapan saja).' : 'Kuis memiliki batas akhir waktu akses.',
+            neverExpire
+                ? 'Kuis tidak pernah kedaluwarsa (dapat diakses kapan saja).'
+                : 'Kuis memiliki batas akhir waktu akses.',
             style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
           ),
           if (!neverExpire) ...[
@@ -937,7 +1051,10 @@ class QuizProperties extends StatelessWidget {
               },
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
@@ -945,7 +1062,11 @@ class QuizProperties extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_month_outlined, size: 16, color: Color(0xFF2563EB)),
+                    const Icon(
+                      Icons.calendar_month_outlined,
+                      size: 16,
+                      color: Color(0xFF2563EB),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -955,7 +1076,9 @@ class QuizProperties extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: expiryDate != null ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                          color: expiryDate != null
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFF94A3B8),
                         ),
                       ),
                     ),
@@ -988,10 +1111,17 @@ class QuizProperties extends StatelessWidget {
               SizedBox(width: 6),
               Text(
                 'Deskripsi / Petunjuk Kuis',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
+                ),
               ),
               SizedBox(width: 6),
-              Text('(Opsional)', style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8))),
+              Text(
+                '(Opsional)',
+                style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1000,7 +1130,10 @@ class QuizProperties extends StatelessWidget {
             maxLines: 3,
             decoration: InputDecoration(
               hintText: 'Tuliskan gambaran materi, aturan pengerjaan, atau petunjuk untuk siswa...',
-              hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+              hintStyle: const TextStyle(
+                fontSize: 11,
+                color: Color(0xFF94A3B8),
+              ),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.all(10),
@@ -1023,7 +1156,8 @@ class QuizProperties extends StatelessWidget {
   // Foto Cover Quiz
   Widget _buildCoverSection(BuildContext context) {
     final bool hasMemoryCover = coverBytes != null;
-    final bool hasExistingCover = coverUrl != null && coverUrl!.isNotEmpty && !deleteCover;
+    final bool hasExistingCover =
+        coverUrl != null && coverUrl!.isNotEmpty && !deleteCover;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1041,10 +1175,17 @@ class QuizProperties extends StatelessWidget {
               SizedBox(width: 6),
               Text(
                 'Foto Cover Quiz',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
+                ),
               ),
               SizedBox(width: 6),
-              Text('(Opsional)', style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8))),
+              Text(
+                '(Opsional)',
+                style: TextStyle(fontSize: 9.5, color: Color(0xFF94A3B8)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -1062,7 +1203,10 @@ class QuizProperties extends StatelessWidget {
                             ApiConstants.resolveMediaUrl(coverUrl) ?? '',
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const Center(
-                              child: Icon(Icons.broken_image, color: Color(0xFF94A3B8)),
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Color(0xFF94A3B8),
+                              ),
                             ),
                           ),
                   ),
@@ -1073,16 +1217,30 @@ class QuizProperties extends StatelessWidget {
                       onTap: onRemoveCover,
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFBE123C),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.delete_outline, size: 14, color: Colors.white),
+                            Icon(
+                              Icons.delete_outline,
+                              size: 14,
+                              color: Colors.white,
+                            ),
                             SizedBox(width: 4),
-                            Text('Hapus Cover', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                            Text(
+                              'Hapus Cover',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1096,7 +1254,10 @@ class QuizProperties extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onPickCover,
                 icon: const Icon(Icons.photo_camera, size: 14),
-                label: const Text('Ganti Foto Cover', style: TextStyle(fontSize: 11)),
+                label: const Text(
+                  'Ganti Foto Cover',
+                  style: TextStyle(fontSize: 11),
+                ),
               ),
             ),
           ] else ...[
@@ -1109,15 +1270,26 @@ class QuizProperties extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1), style: BorderStyle.solid),
+                  border: Border.all(
+                    color: const Color(0xFFCBD5E1),
+                    style: BorderStyle.solid,
+                  ),
                 ),
                 child: const Column(
                   children: [
-                    Icon(Icons.add_photo_alternate_outlined, size: 30, color: Color(0xFF3B82F6)),
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 30,
+                      color: Color(0xFF3B82F6),
+                    ),
                     SizedBox(height: 6),
                     Text(
                       'Unggah Foto Cover Quiz',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF2563EB),
+                      ),
                     ),
                     SizedBox(height: 2),
                     Text(
@@ -1148,12 +1320,20 @@ class QuizProperties extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.vpn_key_outlined, size: 16, color: Color(0xFF8B5CF6)),
+              const Icon(
+                Icons.vpn_key_outlined,
+                size: 16,
+                color: Color(0xFF8B5CF6),
+              ),
               const SizedBox(width: 6),
               const Expanded(
                 child: Text(
                   'Token Masuk Quiz',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
                 ),
               ),
               Switch(
@@ -1177,10 +1357,16 @@ class QuizProperties extends StatelessWidget {
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       hintText: 'Contoh: KUIS12',
-                      hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      hintStyle: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF94A3B8),
+                      ),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1203,12 +1389,20 @@ class QuizProperties extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: onGenerateToken,
                   icon: const Icon(Icons.shuffle, size: 14),
-                  label: const Text('Acak', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  label: const Text(
+                    'Acak',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2563EB),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
                   ),
                 ),
               ],

@@ -13,7 +13,7 @@ import 'mentor_session_report_page.dart';
 /// Admin: QR besar untuk sesi absensi mentor (ditampilkan di layar/proyektor),
 /// token untuk input manual, rekap, dan tombol tutup sesi.
 class MentorSessionQrPage extends StatefulWidget {
-  final int sessionId;
+  final String sessionId;
 
   const MentorSessionQrPage({super.key, required this.sessionId});
 
