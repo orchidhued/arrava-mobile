@@ -54,6 +54,26 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
           ?.cast<Map<String, dynamic>>() ??
       [];
 
+  List<Map<String, dynamic>> get _quizHistory =>
+      (_dashboardData['quiz_history'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      _activities;
+
+  List<Map<String, dynamic>> get _learningActivities =>
+      (_dashboardData['learning_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _moduleProgress =>
+      (_dashboardData['module_progress'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _attendanceRecords =>
+      (_dashboardData['attendance_records'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
   List<Map<String, dynamic>> get _achievements =>
       (_dashboardData['achievements'] as List?)?.cast<Map<String, dynamic>>() ??
       [];
@@ -286,7 +306,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             menu: menu,
             student: student,
             stats: _stats,
-            activities: _activities,
+            activities: _quizHistory,
+            learningActivities: _learningActivities,
+            moduleProgress: _moduleProgress,
+            attendanceRecords: _attendanceRecords,
             achievements: _achievements,
             onBack: () => _openTab(2),
           );

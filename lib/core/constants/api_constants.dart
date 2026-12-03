@@ -38,6 +38,10 @@ class ApiConstants {
   static const String assignToQuiz = '/soal/assign-to-quiz';
   static String deleteSoal(String kodeSoal) => '/soal/$kodeSoal';
   static String attendanceRecap(String sessionId) => '/sesi/$sessionId/rekap';
+  static String attendanceUpdateStudentStatus(
+    String sessionId,
+    String studentId,
+  ) => '/sesi/$sessionId/siswa/$studentId/status';
 
   static String attendanceScan(String sessionId) => '/$sessionId/scan';
 

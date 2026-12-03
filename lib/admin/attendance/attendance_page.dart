@@ -397,7 +397,7 @@ class AttendanceActionMenu extends StatelessWidget {
             (
               icon: Icons.qr_code_2_rounded,
               title: 'Absensi Mentor',
-              subtitle: 'Buat sesi, tampilkan QR, dan lihat rekap',
+              subtitle: 'Lihat sesi, tampilkan QR, dan rekap presensi',
               page: const MentorSessionsPage(),
             ),
             (

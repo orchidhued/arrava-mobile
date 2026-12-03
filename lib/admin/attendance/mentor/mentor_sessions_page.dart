@@ -6,7 +6,6 @@ import '../../../services/mentor_attendance_service.dart';
 import '../../../shared/utils/id_date_format.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/status_badge.dart';
-import 'mentor_session_form_page.dart';
 import 'mentor_session_qr_page.dart';
 
 /// Admin: daftar sesi absensi mentor/guru. Ketuk sesi untuk menampilkan QR.
@@ -50,22 +49,6 @@ class _MentorSessionsPageState extends State<MentorSessionsPage> {
     }
   }
 
-  Future<void> _createSession() async {
-    final created = await Navigator.push<MentorSession>(
-      context,
-      MaterialPageRoute<MentorSession>(
-        builder: (_) => const MentorSessionFormPage(),
-      ),
-    );
-    if (!mounted) return;
-
-    if (created != null) {
-      await _openQr(created.id);
-    } else {
-      await _load();
-    }
-  }
-
   Future<void> _openQr(String sessionId) async {
     await Navigator.push(
       context,
@@ -92,22 +75,15 @@ class _MentorSessionsPageState extends State<MentorSessionsPage> {
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createSession,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Sesi'),
-      ),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             const Text(
-              'Buat sesi, tampilkan QR di layar, lalu mentor/guru memindainya dari aplikasi untuk check-in.',
+              'Presensi mentor dibuat otomatis dari jadwal mengajar di web. Ketuk sesi untuk menampilkan QR atau melihat rekap.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
@@ -129,7 +105,7 @@ class _MentorSessionsPageState extends State<MentorSessionsPage> {
                 padding: EdgeInsets.all(28),
                 child: Center(
                   child: Text(
-                    'Belum ada sesi absensi. Ketuk "Buat Sesi".',
+                    'Belum ada sesi absensi mentor.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textSecondary),
                   ),

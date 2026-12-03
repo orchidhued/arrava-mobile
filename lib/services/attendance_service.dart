@@ -78,4 +78,29 @@ class AttendanceService {
           : 'Format rekap presensi dari server tidak valid.',
     );
   }
+
+  static Future<void> updateStudentStatus({
+    required String sessionId,
+    required String studentId,
+    required String status,
+    String? keterangan,
+  }) async {
+    final response = await ApiClient.patch(
+      ApiConstants.attendanceUpdateStudentStatus(sessionId, studentId),
+      body: {
+        'status_kehadiran': status,
+        if (keterangan != null && keterangan.trim().isNotEmpty)
+          'keterangan': keterangan.trim(),
+      },
+    );
+    if (response is Map && response['success'] == true) {
+      return;
+    }
+
+    throw Exception(
+      response is Map && response['message'] != null
+          ? response['message'].toString()
+          : 'Gagal memperbarui status presensi siswa.',
+    );
+  }
 }
