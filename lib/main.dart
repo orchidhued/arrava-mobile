@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -19,8 +21,6 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  await LocalNotificationService.init();
-
   runApp(
     MultiProvider(
       providers: [
@@ -32,6 +32,10 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(LocalNotificationService.requestPermission());
+  });
 }
 
 class MyApp extends StatelessWidget {

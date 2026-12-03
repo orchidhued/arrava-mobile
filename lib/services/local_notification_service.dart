@@ -1,26 +1,34 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class LocalNotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  /// 1. Inisialisasi awal saat aplikasi dibuka
-  static Future<void> init() async {
+  static Future<void>? _initialization;
+
+  static Future<void> _initialize() async {
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@mipmap/launcher_icon');
 
     const InitializationSettings settings = InitializationSettings(
       android: androidSettings,
     );
 
     await _notificationsPlugin.initialize(settings: settings);
+  }
 
-    // Minta izin ke HP (khusus Android 13 ke atas)
-    await _notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+  static Future<void> requestPermission() async {
+    try {
+      await (_initialization ??= _initialize());
+      await _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+    } catch (error) {
+      debugPrint('Gagal menyiapkan izin notifikasi: $error');
+    }
   }
 
   /// 2. Fungsi untuk memunculkan notifikasi "TING!" di bilah atas HP
@@ -42,12 +50,16 @@ class LocalNotificationService {
       android: androidDetails,
     );
 
-    // Munculkan notifikasi sekarang juga (gunakan named arguments untuk versi 23+)
-    await _notificationsPlugin.show(
-      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title: title,
-      body: body,
-      notificationDetails: notificationDetails,
-    );
+    try {
+      await (_initialization ??= _initialize());
+      await _notificationsPlugin.show(
+        id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        title: title,
+        body: body,
+        notificationDetails: notificationDetails,
+      );
+    } catch (error) {
+      debugPrint('Gagal menampilkan notifikasi: $error');
+    }
   }
 }
