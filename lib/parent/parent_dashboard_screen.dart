@@ -287,12 +287,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
 
     switch (_currentIndex) {
       case 1:
-        return ParentChildrenPage(
-          children: _children,
-          selectedStudentId: _selectedStudentId,
-          onSelect: (id) => _loadParentData(studentId: id),
-          onOpenMonitoring: () => _openTab(2),
-        );
+        return ParentChildrenPage(children: _children);
       case 2:
         final menu = _activeMenu;
         final student = _selectedStudent;
