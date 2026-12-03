@@ -83,7 +83,8 @@ class _DungeonLobbyPageState extends State<DungeonLobbyPage> {
 
   void _onStartPressed(Map<String, dynamic> activeItem) {
     final bool isUnlocked = activeItem['terbuka'] == true;
-    final int idMapel = activeItem['id_mapel'] ?? 0;
+    final String kodeMapel =
+        (activeItem['kode_mapel'] ?? activeItem['id_mapel'])?.toString() ?? '';
     final String namaMapel = activeItem['nama_mapel'] ?? 'Dungeon';
 
     if (!isUnlocked) {
@@ -123,7 +124,7 @@ class _DungeonLobbyPageState extends State<DungeonLobbyPage> {
       context,
       MaterialPageRoute(
         builder: (_) => DungeonGameplayPage(
-          idMapel: idMapel,
+          kodeMapel: kodeMapel,
           namaMapel: namaMapel,
         ),
       ),

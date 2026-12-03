@@ -11,7 +11,7 @@ class ParentActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = activity;
-    final bool isLulus = a['is_lulus'] == true;
+    final bool isLulus = (a['status_lulus'] ?? a['is_lulus']) == true;
     final color = isLulus ? const Color(0xFF059669) : const Color(0xFFD97706);
 
     return Container(

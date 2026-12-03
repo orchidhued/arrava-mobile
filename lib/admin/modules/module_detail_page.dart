@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/notification_sheet.dart';
+import 'models/module_model.dart';
 
 class ModuleDetailPage extends StatelessWidget {
   final String moduleName;
@@ -12,6 +13,9 @@ class ModuleDetailPage extends StatelessWidget {
   final String teacher;
   final String status;
   final String date;
+  final int jumlahSiswaBuka;
+  final int jumlahSiswaSelesai;
+  final int totalSiswa;
 
   const ModuleDetailPage({
     super.key,
@@ -21,7 +25,24 @@ class ModuleDetailPage extends StatelessWidget {
     required this.teacher,
     required this.status,
     required this.date,
+    this.jumlahSiswaBuka = 0,
+    this.jumlahSiswaSelesai = 0,
+    this.totalSiswa = 0,
   });
+
+  factory ModuleDetailPage.fromModel(ModuleModel module) {
+    return ModuleDetailPage(
+      moduleName: module.judulModul,
+      category: module.namaMapel ?? module.namaTipe ?? 'Umum',
+      description: module.fileMateri ?? 'Materi pembelajaran digital.',
+      teacher: module.namaPembuat ?? 'Admin',
+      status: module.isDraft ? 'Draf' : 'Aktif',
+      date: 'Modul #${module.idModul}',
+      jumlahSiswaBuka: module.jumlahSiswaBuka,
+      jumlahSiswaSelesai: module.jumlahSiswaSelesai,
+      totalSiswa: module.totalSiswa,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,9 +90,15 @@ class ModuleDetailPage extends StatelessWidget {
               ),
 
               _buildInfoCard(
-                icon: Icons.people_outline,
-                title: 'Jumlah Siswa',
-                value: '32 siswa',
+                icon: Icons.visibility_outlined,
+                title: 'Siswa Membuka',
+                value: '$jumlahSiswaBuka${totalSiswa > 0 ? " dari $totalSiswa" : ""} siswa',
+              ),
+
+              _buildInfoCard(
+                icon: Icons.check_circle_outline,
+                title: 'Siswa Menyelesaikan',
+                value: '$jumlahSiswaSelesai siswa',
               ),
 
               const SizedBox(height: 20),

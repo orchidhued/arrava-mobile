@@ -13,10 +13,10 @@ class DungeonService {
     return [];
   }
 
-  /// 2. Memulai petualangan baru di lantai 1 aFtau resume sesi yang sedang berjalan
-  static Future<Map<String, dynamic>> mulaiPetualangan(int idMapel) async {
+  /// 2. Memulai petualangan baru di lantai 1 atau resume sesi yang sedang berjalan
+  static Future<Map<String, dynamic>> mulaiPetualangan(String kodeMapel) async {
     final response = await ApiClient.post(
-      '${ApiConstants.dungeon}/$idMapel/mulai',
+      '${ApiConstants.dungeon}/$kodeMapel/mulai',
     );
     if (response is Map && response['success'] == true) {
       return Map<String, dynamic>.from(response);
@@ -27,13 +27,13 @@ class DungeonService {
   /// 3. Mengirimkan jawaban siswa
   /// [jawaban] berupa id_pilihan (angka) untuk Pilihan Ganda, atau string teks untuk Isian Singkat
   static Future<Map<String, dynamic>> jawabSoal({
-    required int idMapel,
-    required int idSoal,
+    required String kodeMapel,
+    required String kodeSoal,
     required dynamic jawaban,
   }) async {
     final response = await ApiClient.post(
-      '${ApiConstants.dungeon}/$idMapel/jawab',
-      body: {'id_soal': idSoal, 'jawaban': jawaban},
+      '${ApiConstants.dungeon}/$kodeMapel/jawab',
+      body: {'kode_soal': kodeSoal, 'jawaban': jawaban},
     );
     if (response is Map && response['success'] == true) {
       return Map<String, dynamic>.from(response['hasil']);
@@ -42,9 +42,11 @@ class DungeonService {
   }
 
   /// 4. Menyerah / Mengakhiri petualangan (klaim poin lantai saat ini)
-  static Future<Map<String, dynamic>> selesaiPetualangan(int idMapel) async {
+  static Future<Map<String, dynamic>> selesaiPetualangan(
+    String kodeMapel,
+  ) async {
     final response = await ApiClient.post(
-      '${ApiConstants.dungeon}/$idMapel/selesai',
+      '${ApiConstants.dungeon}/$kodeMapel/selesai',
     );
     if (response is Map && response['success'] == true) {
       return Map<String, dynamic>.from(response);

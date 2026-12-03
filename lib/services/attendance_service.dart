@@ -45,7 +45,7 @@ class AttendanceService {
   }
 
   static Future<Map<String, dynamic>> scanStudent({
-    required int sessionId,
+    required String sessionId,
     required String token,
   }) async {
     final response = await ApiClient.post(
@@ -62,7 +62,7 @@ class AttendanceService {
     throw Exception('Format hasil scan dari server tidak valid.');
   }
 
-  static Future<Map<String, dynamic>> fetchSessionRecap(int sessionId) async {
+  static Future<Map<String, dynamic>> fetchSessionRecap(String sessionId) async {
     final response = await ApiClient.get(
       ApiConstants.attendanceRecap(sessionId),
     );

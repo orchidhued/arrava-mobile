@@ -111,10 +111,12 @@ class _StudentPageState extends State<StudentPage> {
     final q = _searchQuery.toLowerCase();
 
     return _students.where((s) {
-      final name = (s['nama'] ?? '').toString().toLowerCase();
+      final name =
+          (s['nama_pengguna'] ?? s['nama'] ?? '').toString().toLowerCase();
       final nisn = (s['nisn'] ?? '').toString().toLowerCase();
       final email = (s['email'] ?? '').toString().toLowerCase();
-      final kelas = (s['kelas'] ?? '').toString().toLowerCase();
+      final kelas =
+          (s['tingkat_kelas'] ?? s['kelas'] ?? '').toString().toLowerCase();
 
       final matchQuery =
           q.isEmpty ||
@@ -126,6 +128,7 @@ class _StudentPageState extends State<StudentPage> {
       final matchJenjang = matchesJenjangFilter(
         s['jenjang']?.toString(),
         _selectedJenjang,
+        idJenjang: s['kode_jenjang'] ?? s['id_jenjang'],
       );
 
       final rawStatus = (s['status'] ?? 'Aktif').toString().trim();
@@ -471,7 +474,8 @@ class _StudentPageState extends State<StudentPage> {
   // ============================================================
 
   Widget _buildStudentCard(Map<String, dynamic> student) {
-    final name = student['nama']?.toString() ?? 'Siswa';
+    final name =
+        (student['nama_pengguna'] ?? student['nama'])?.toString() ?? 'Siswa';
     final nisn = student['nisn']?.toString() ?? '-';
     final jenjang = student['jenjang']?.toString() ?? 'Umum';
     final status = student['status']?.toString() ?? 'Aktif';

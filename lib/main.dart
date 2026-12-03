@@ -14,12 +14,12 @@ import 'package:arrava_mobile/services/local_notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-
-  await LocalNotificationService.init();
+  try {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  } catch (_) {}
 
   runApp(
     MultiProvider(
@@ -32,6 +32,9 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+
+  // Inisialisasi notifikasi setelah UI mulai berjalan agar tidak pernah memblokir startup
+  Future.microtask(() => LocalNotificationService.init());
 }
 
 class MyApp extends StatelessWidget {

@@ -29,7 +29,7 @@ class QuizQuestion {
 
   // Legacy/fallback properties
   String level;
-  int? idMapel;
+  String? idMapel;
   String? namaMapel;
   String difficulty;
   bool neverExpire;

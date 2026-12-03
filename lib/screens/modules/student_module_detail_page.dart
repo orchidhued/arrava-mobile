@@ -33,8 +33,8 @@ class _StudentModuleDetailPageState extends State<StudentModuleDetailPage> {
   bool _isSubmittingKuis = false;
   bool _showInAppPdf = false;
 
-  // State jawaban kuis modul: { id_soal: id_pilihan }
-  final Map<int, int> _selectedAnswers = {};
+  // State jawaban kuis modul: { kode_soal: id_pilihan }
+  final Map<String, int> _selectedAnswers = {};
 
   static const List<Color> _kahootColors = [
     Color(0xFFE21B3C), // A - Red

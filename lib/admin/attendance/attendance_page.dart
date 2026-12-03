@@ -152,7 +152,7 @@ class _AttendancePageState extends State<AttendancePage> {
       final kelas = session['kelas'] is Map
           ? Map<String, dynamic>.from(session['kelas'] as Map)
           : <String, dynamic>{};
-      final jenjang = kelas['jenjang']?.toString().trim();
+      final jenjang = (session['jenjang'] ?? kelas['jenjang'])?.toString().trim();
       grouped
           .putIfAbsent(
             jenjang == null || jenjang.isEmpty ? 'Jenjang lainnya' : jenjang,
@@ -183,11 +183,13 @@ class _AttendancePageState extends State<AttendancePage> {
     final kelas = session['kelas'] is Map
         ? Map<String, dynamic>.from(session['kelas'] as Map)
         : <String, dynamic>{};
-    final sessionId = int.tryParse(session['id_sesi']?.toString() ?? '');
-    final className = kelas['nama']?.toString() ?? 'Kelas';
-    final title = session['judul']?.toString() ?? 'Sesi presensi';
+    final sessionId = (session['kode_sesi'] ?? session['id_sesi'])?.toString();
+    final className =
+        (session['tingkat_kelas'] ?? kelas['nama'])?.toString() ?? 'Kelas';
+    final title =
+        (session['mapel'] ?? session['judul'])?.toString() ?? 'Sesi presensi';
     final meeting = session['pertemuan_ke']?.toString();
-    final jenjang = kelas['jenjang']?.toString();
+    final jenjang = (session['jenjang'] ?? kelas['jenjang'])?.toString();
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -195,7 +197,7 @@ class _AttendancePageState extends State<AttendancePage> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
-          onTap: sessionId == null
+          onTap: sessionId == null || sessionId.isEmpty
               ? null
               : () async {
                   await Navigator.push(

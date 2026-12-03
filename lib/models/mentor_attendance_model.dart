@@ -5,7 +5,7 @@ int _asInt(dynamic value, [int fallback = 0]) =>
 
 /// Sesi absensi mentor/guru (dibuat admin).
 class MentorSession {
-  final int id;
+  final String id;
   final String title;
   final DateTime startsAt;
   final DateTime expiresAt;
@@ -42,7 +42,7 @@ class MentorSession {
       );
     }
     return MentorSession(
-      id: _asInt(json['id']),
+      id: (json['kode_sesi'] ?? json['id'])?.toString() ?? '',
       title: json['title']?.toString() ?? 'Sesi absensi',
       startsAt: startsAt,
       expiresAt: expiresAt,
@@ -74,7 +74,7 @@ class MentorSession {
 
 /// Satu mentor yang sudah check-in.
 class MentorRecord {
-  final int userId;
+  final String userId;
   final String name;
 
   /// hadir | terlambat
@@ -89,9 +89,9 @@ class MentorRecord {
   });
 
   factory MentorRecord.fromJson(Map<String, dynamic> json) => MentorRecord(
-    userId: _asInt(json['user_id']),
-    name: json['nama']?.toString() ?? '-',
-    status: json['status']?.toString() ?? 'hadir',
+    userId: (json['id_pengguna'] ?? json['user_id'])?.toString() ?? '',
+    name: (json['nama_pengguna'] ?? json['nama'])?.toString() ?? '-',
+    status: (json['status_kehadiran'] ?? json['status'])?.toString() ?? 'hadir',
     checkedInAt: parseApiDateTime(json['checked_in_at']),
   );
 
@@ -100,14 +100,14 @@ class MentorRecord {
 
 /// Mentor yang belum check-in.
 class MentorAbsentee {
-  final int userId;
+  final String userId;
   final String name;
 
   const MentorAbsentee({required this.userId, required this.name});
 
   factory MentorAbsentee.fromJson(Map<String, dynamic> json) => MentorAbsentee(
-    userId: _asInt(json['user_id']),
-    name: json['nama']?.toString() ?? '-',
+    userId: (json['id_pengguna'] ?? json['user_id'])?.toString() ?? '',
+    name: (json['nama_pengguna'] ?? json['nama'])?.toString() ?? '-',
   );
 }
 
@@ -174,7 +174,8 @@ class MentorCheckInResult {
 
   factory MentorCheckInResult.fromJson(Map<String, dynamic> json) =>
       MentorCheckInResult(
-        status: json['status']?.toString() ?? 'hadir',
+        status:
+            (json['status_kehadiran'] ?? json['status'])?.toString() ?? 'hadir',
         message: json['message']?.toString() ?? 'Check-in berhasil.',
         checkedInAt: parseApiDateTime(json['checked_in_at']),
       );
@@ -196,7 +197,7 @@ class MyMentorRecord {
 
   factory MyMentorRecord.fromJson(Map<String, dynamic> json) => MyMentorRecord(
     title: json['title']?.toString() ?? '-',
-    status: json['status']?.toString() ?? 'hadir',
+    status: (json['status_kehadiran'] ?? json['status'])?.toString() ?? 'hadir',
     checkedInAt: parseApiDateTime(json['checked_in_at']),
   );
 

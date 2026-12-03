@@ -19,7 +19,7 @@ void main() {
       if (request.method == 'GET') {
         expect(request.url.path, '/api/pendaftaran/jenjang');
         return http.Response(
-          '{"data":[{"id_jenjang":1,"nama_tipe":"SMA"}]}',
+          '{"data":[{"kode_referensi":"JNJ-SMA","nama_referensi":"SMA","tingkat_kelas":[{"kode_tingkat_kelas":"KLS-10","nama_tingkat_kelas":"Kelas 10","urutan_tingkat":10}]}]}',
           200,
         );
       }
@@ -156,9 +156,9 @@ void main() {
     var response = 200;
     await http.runWithClient(
       () async {
-        expect(await AuthService.restoreRole(), '3');
+        expect(await AuthService.restoreRole(), 'PERAN-SISWA');
         response = 503;
-        expect(await AuthService.restoreRole(), '3');
+        expect(await AuthService.restoreRole(), 'PERAN-SISWA');
         expect(await AuthService.getToken(), 'saved-token');
         response = 401;
         expect(await AuthService.restoreRole(), isNull);
@@ -168,7 +168,10 @@ void main() {
         expect(request.url.path, '/api/me');
         expect(request.headers['authorization'], 'Bearer saved-token');
         return response == 200
-            ? http.Response('{"success":true,"user":{"id_tipeuser":3}}', 200)
+            ? http.Response(
+                '{"success":true,"user":{"kode_tipe_pengguna":"PERAN-SISWA"}}',
+                200,
+              )
             : http.Response('{"message":"Error"}', response);
       }),
     );

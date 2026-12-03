@@ -5,14 +5,14 @@ class ModuleService {
   Future<dynamic> fetchModules({
     String? search,
     String? status,
-    int? jenjang,
-    int? mapel,
+    String? jenjang,
+    String? mapel,
   }) async {
     final queryParams = <String, String>{};
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
-    if (jenjang != null) queryParams['jenjang'] = jenjang.toString();
-    if (mapel != null) queryParams['mapel'] = mapel.toString();
+    if (jenjang != null && jenjang.isNotEmpty) queryParams['jenjang'] = jenjang;
+    if (mapel != null && mapel.isNotEmpty) queryParams['mapel'] = mapel;
 
     String endpoint = ApiConstants.modules;
     if (queryParams.isNotEmpty) {
@@ -23,19 +23,18 @@ class ModuleService {
     return await ApiClient.get(endpoint);
   }
 
-  Future<dynamic> fetchModuleById(int id) async {
+  Future<dynamic> fetchModuleById(String id) async {
     return await ApiClient.get('${ApiConstants.modules}/$id');
   }
 
-  Future<dynamic> completeModule(int id) async {
+  Future<dynamic> completeModule(String id) async {
     return await ApiClient.post('${ApiConstants.modules}/$id/complete');
   }
 
-  Future<dynamic> submitModuleQuiz(int id, Map<int, int> answers) async {
-    final formattedAnswers = answers.map((key, value) => MapEntry(key.toString(), value));
+  Future<dynamic> submitModuleQuiz(String id, Map<String, int> answers) async {
     return await ApiClient.post(
       '${ApiConstants.modules}/$id/quiz-submit',
-      body: {'jawaban': formattedAnswers},
+      body: {'jawaban': answers},
     );
   }
 
@@ -43,11 +42,11 @@ class ModuleService {
     return await ApiClient.post(ApiConstants.modules, body: data);
   }
 
-  Future<dynamic> updateModule(int id, Map<String, dynamic> data) async {
+  Future<dynamic> updateModule(String id, Map<String, dynamic> data) async {
     return await ApiClient.put('${ApiConstants.modules}/$id', body: data);
   }
 
-  Future<dynamic> deleteModule(int id) async {
+  Future<dynamic> deleteModule(String id) async {
     return await ApiClient.delete('${ApiConstants.modules}/$id');
   }
 }

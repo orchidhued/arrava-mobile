@@ -5,8 +5,8 @@ import 'parent_child_card.dart';
 
 class ParentChildrenPage extends StatelessWidget {
   final List<Map<String, dynamic>> children;
-  final int? selectedStudentId;
-  final ValueChanged<int> onSelect;
+  final String? selectedStudentId;
+  final ValueChanged<String> onSelect;
   final VoidCallback onOpenMonitoring;
 
   const ParentChildrenPage({
@@ -44,22 +44,24 @@ class ParentChildrenPage extends StatelessWidget {
   }
 
   Widget _buildStudentTile(Map<String, dynamic> student) {
-    final id = int.tryParse(student['id_user'].toString());
-    final isSelected = id != null && id == selectedStudentId;
+    final id = (student['id_pengguna'] ?? student['id_user'])?.toString();
+    final isSelected = id != null && id.isNotEmpty && id == selectedStudentId;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         selected: isSelected,
         selectedTileColor: AppColors.primaryLight,
         leading: ParentChildAvatar(student: student),
-        title: Text(student['nama']?.toString() ?? 'Ananda'),
+        title: Text(
+          (student['nama_pengguna'] ?? student['nama'])?.toString() ?? 'Ananda',
+        ),
         subtitle: Text(
           'Jenjang ${student['jenjang'] ?? '-'} • NISN ${student['nisn'] ?? '-'}',
         ),
         trailing: Icon(
           isSelected ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
         ),
-        onTap: id == null || isSelected ? null : () => onSelect(id),
+        onTap: id == null || id.isEmpty || isSelected ? null : () => onSelect(id),
       ),
     );
   }

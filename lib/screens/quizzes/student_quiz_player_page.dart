@@ -21,7 +21,7 @@ class StudentQuizPlayerPage extends StatefulWidget {
 
 class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
   int _currentIndex = 0;
-  final Map<int, String> _studentAnswers = {}; // id_soal => jawaban
+  final Map<String, String> _studentAnswers = {}; // kode_soal => jawaban
   int? _selectedChoiceIndex;
   bool _isAnswerSubmittedForCurrentQ = false;
   bool _isSubmittingFinal = false;
@@ -104,7 +104,7 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
     if (!mounted) return;
 
     if (draft != null && draft['answers'] != null) {
-      final answers = draft['answers'] as Map<int, String>;
+      final answers = draft['answers'] as Map<String, String>;
       if (answers.isNotEmpty) {
         final int draftIndex = (draft['currentIndex'] as int? ?? 0).clamp(
           0,
@@ -204,7 +204,8 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
   }
 
   void _syncCurrentQuestionState() {
-    final existingAnswer = _studentAnswers[_currentQ.idSoal ?? _currentIndex];
+    final existingAnswer =
+        _studentAnswers[_currentQ.idSoal ?? _currentIndex.toString()];
     if (existingAnswer != null && existingAnswer.isNotEmpty) {
       _isAnswerSubmittedForCurrentQ = true;
       if (_currentQ.jenisSoal == JenisSoal.isianSingkat) {
@@ -297,7 +298,7 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
     AudioService.triggerHaptic();
 
     _isAnswerSubmittedForCurrentQ = true;
-    _studentAnswers[_currentQ.idSoal ?? _currentIndex] = '';
+    _studentAnswers[_currentQ.idSoal ?? _currentIndex.toString()] = '';
     _saveDraft();
 
     Future.delayed(const Duration(milliseconds: 1000), () {
@@ -320,7 +321,7 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
             : (choiceIndex < _kahootLabels.length
                   ? _kahootLabels[choiceIndex]
                   : 'A'));
-    _studentAnswers[_currentQ.idSoal ?? _currentIndex] = label;
+    _studentAnswers[_currentQ.idSoal ?? _currentIndex.toString()] = label;
     _saveDraft();
 
     setState(() {
@@ -359,7 +360,7 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
     AudioService.playTapSound();
     AudioService.triggerHaptic();
 
-    _studentAnswers[_currentQ.idSoal ?? _currentIndex] = answerText;
+    _studentAnswers[_currentQ.idSoal ?? _currentIndex.toString()] = answerText;
     _saveDraft();
 
     setState(() {
@@ -1688,7 +1689,7 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
               children: List.generate(_questions.length, (i) {
                 final bool isCurrent = i == _currentIndex;
                 final bool isAnswered = _studentAnswers.containsKey(
-                  _questions[i].idSoal ?? i,
+                  _questions[i].idSoal ?? i.toString(),
                 );
 
                 Color bgColor = const Color(0xFFF1F5F9);

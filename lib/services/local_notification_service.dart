@@ -6,21 +6,25 @@ class LocalNotificationService {
 
   /// 1. Inisialisasi awal saat aplikasi dibuka
   static Future<void> init() async {
-    const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    try {
+      const AndroidInitializationSettings androidSettings =
+          AndroidInitializationSettings('@mipmap/launcher_icon');
 
-    const InitializationSettings settings = InitializationSettings(
-      android: androidSettings,
-    );
+      const InitializationSettings settings = InitializationSettings(
+        android: androidSettings,
+      );
 
-    await _notificationsPlugin.initialize(settings: settings);
+      await _notificationsPlugin.initialize(settings: settings);
 
-    // Minta izin ke HP (khusus Android 13 ke atas)
-    await _notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+      // Minta izin ke HP (khusus Android 13 ke atas) tanpa memblokir startup
+      _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+    } catch (_) {
+      // Abaikan kegagalan plugin notifikasi agar aplikasi tetap dapat terbuka
+    }
   }
 
   /// 2. Fungsi untuk memunculkan notifikasi "TING!" di bilah atas HP

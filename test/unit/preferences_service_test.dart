@@ -29,7 +29,7 @@ void main() {
   });
 
   group('PreferencesService Quiz Draft Tests', () {
-    const int quizId = 42;
+    const String quizId = 'KUIS-0042';
 
     test('Initial draft state should be empty', () async {
       expect(await PreferencesService.hasQuizDraft(quizId), isFalse);
@@ -37,7 +37,7 @@ void main() {
     });
 
     test('Saving and retrieving quiz draft should preserve data accurately', () async {
-      final answers = {1: 'A', 2: 'C', 5: 'Jawaban Singkat'};
+      final answers = {'SOAL-1': 'A', 'SOAL-2': 'C', 'SOAL-5': 'Jawaban Singkat'};
       await PreferencesService.saveQuizDraft(
         quizId: quizId,
         answers: answers,
@@ -53,16 +53,16 @@ void main() {
       expect(draft['currentIndex'], equals(2));
       expect(draft['remainingSeconds'], equals(150));
 
-      final retrievedAnswers = draft['answers'] as Map<int, String>;
-      expect(retrievedAnswers[1], equals('A'));
-      expect(retrievedAnswers[2], equals('C'));
-      expect(retrievedAnswers[5], equals('Jawaban Singkat'));
+      final retrievedAnswers = draft['answers'] as Map<String, String>;
+      expect(retrievedAnswers['SOAL-1'], equals('A'));
+      expect(retrievedAnswers['SOAL-2'], equals('C'));
+      expect(retrievedAnswers['SOAL-5'], equals('Jawaban Singkat'));
     });
 
     test('clearQuizDraft should remove the draft completely', () async {
       await PreferencesService.saveQuizDraft(
         quizId: quizId,
-        answers: {1: 'A'},
+        answers: {'SOAL-1': 'A'},
         currentIndex: 0,
       );
       expect(await PreferencesService.hasQuizDraft(quizId), isTrue);

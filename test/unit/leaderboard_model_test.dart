@@ -29,18 +29,18 @@ void main() {
     test('Leaderboard student item fields mapping validation', () {
       final json = {
         'rank': 1,
-        'id_user': 10,
-        'nama': 'Ahmad Fauzi',
-        'username': 'ahmad_fauzi',
+        'id_pengguna': 'PGN-0010',
+        'nama_pengguna': 'Ahmad Fauzi',
+        'nama_akun': 'ahmad_fauzi',
         'jenjang': 'SD',
-        'id_jenjang': 1,
+        'kode_jenjang': 'JNJ-SD',
         'total_poin': 350,
         'tier': 'Dasar',
         'foto_profil': 'http://127.0.0.1:8000/storage/profil-siswa/photo.jpg',
       };
 
       expect(json['rank'], 1);
-      expect(json['nama'], 'Ahmad Fauzi');
+      expect(json['nama_pengguna'], 'Ahmad Fauzi');
       expect(json['total_poin'], 350);
       expect(json['tier'], 'Dasar');
       expect(json['jenjang'], 'SD');

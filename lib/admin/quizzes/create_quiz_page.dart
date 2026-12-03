@@ -30,8 +30,8 @@ class _CreateQuizPageState extends State<CreateQuizPage> {
 
   // Quiz-level settings
   String _level = 'SMA / MA / SMK Sederajat';
-  int? _idMapel;
-  int? _idTingkatKelas;
+  String? _idMapel;
+  String? _idTingkatKelas;
   String _difficulty = 'Mudah';
   String _modePengerjaan = 'wayground';
   int _durasiTotalMenit = 30;
@@ -333,11 +333,15 @@ class _CreateQuizPageState extends State<CreateQuizPage> {
                             final current = mapels.where((m) => m.idMapel == _idMapel).firstOrNull;
                             if (current != null) {
                               final nameLower = current.namaMapel.toLowerCase();
-                              final isSmaOnly = current.idJenjang == 3 ||
+                              final isSmaOnly = current.idJenjang == 'JNJ-SMA' ||
+                                  current.idJenjang == '3' ||
                                   nameLower.contains('fisika') ||
                                   nameLower.contains('kimia') ||
                                   nameLower.contains('biologi');
-                              final isIpaIpsUmum = current.idMapel == 4 || current.idMapel == 5 ||
+                              final isIpaIpsUmum = current.idMapel == 'IPA' ||
+                                  current.idMapel == 'IPS' ||
+                                  current.idMapel == '4' ||
+                                  current.idMapel == '5' ||
                                   nameLower.contains('ilmu pengetahuan alam') ||
                                   nameLower.contains('ilmu pengetahuan sosial');
                               if ((lvl.contains('SD') || lvl.contains('SMP')) && isSmaOnly) {
@@ -739,16 +743,16 @@ class _CreateQuizPageState extends State<CreateQuizPage> {
     }
 
     final jenjangMap = {
-      'SD / MI': 1,
-      'SMP / MTs': 2,
-      'SMA / MA / SMK Sederajat': 3,
-      'Perguruan Tinggi / Umum': 4,
+      'SD / MI': 'JNJ-SD',
+      'SMP / MTs': 'JNJ-SMP',
+      'SMA / MA / SMK Sederajat': 'JNJ-SMA',
+      'Perguruan Tinggi / Umum': 'JNJ-SMA',
     };
 
     final difficultyMap = {
-      'Mudah': 1,
-      'Sedang': 2,
-      'Sulit': 3,
+      'Mudah': 'TKT-MUDAH',
+      'Sedang': 'TKT-SEDANG',
+      'Sulit': 'TKT-SULIT',
     };
 
     final labels = ['A', 'B', 'C', 'D'];
@@ -820,20 +824,20 @@ class _CreateQuizPageState extends State<CreateQuizPage> {
     }
 
     final payload = <String, dynamic>{
-      'judul': title,
-      'deskripsi': _descriptionController.text.trim().isNotEmpty ? _descriptionController.text.trim() : null,
-      'id_jenjang': jenjangMap[_level] ?? 3,
-      'id_tingkat_kelas': _idTingkatKelas,
-      'id_mapel': _idMapel,
-      'id_tingkatquiz': difficultyMap[_difficulty] ?? 1,
+      'judul_kuis': title,
+      'deskripsi_kuis': _descriptionController.text.trim().isNotEmpty ? _descriptionController.text.trim() : null,
+      'kode_jenjang': jenjangMap[_level] ?? 'JNJ-SMA',
+      'kode_tingkat_kelas': _idTingkatKelas,
+      'kode_mapel': _idMapel,
+      'kode_tingkat_kuis': difficultyMap[_difficulty] ?? 'TKT-MUDAH',
       'mode_pengerjaan': _modePengerjaan,
       'durasi_total_menit': _modePengerjaan == 'biasa' ? _durasiTotalMenit : null,
-      'opsi_preview': _opsiPreview,
+      'opsi_pratinjau': _opsiPreview,
       'waktu_kadaluarsa': (!_neverExpire && _expiryDate != null)
           ? '${_expiryDate!.year.toString().padLeft(4, '0')}-${_expiryDate!.month.toString().padLeft(2, '0')}-${_expiryDate!.day.toString().padLeft(2, '0')} ${_expiryDate!.hour.toString().padLeft(2, '0')}:${_expiryDate!.minute.toString().padLeft(2, '0')}:00'
           : null,
       'use_token': _useToken,
-      'token': _useToken ? _tokenController.text.trim().toUpperCase() : null,
+      'token_kuis': _useToken ? _tokenController.text.trim().toUpperCase() : null,
       'foto_quiz': coverVal,
       'hapus_foto_quiz': _deleteCover,
       'action_type': isDraft ? 'draft' : 'publish',

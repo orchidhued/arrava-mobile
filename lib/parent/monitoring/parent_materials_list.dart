@@ -7,7 +7,7 @@ import '../../core/services/launcher_service.dart';
 import '../../core/theme/app_colors.dart';
 
 class ParentMaterialsList extends StatefulWidget {
-  final int? jenjangId;
+  final String? jenjangId;
 
   const ParentMaterialsList({super.key, required this.jenjangId});
 

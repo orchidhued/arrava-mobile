@@ -66,7 +66,7 @@ class _MentorSessionsPageState extends State<MentorSessionsPage> {
     }
   }
 
-  Future<void> _openQr(int sessionId) async {
+  Future<void> _openQr(String sessionId) async {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(

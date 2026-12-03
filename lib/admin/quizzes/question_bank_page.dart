@@ -55,12 +55,12 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
   String _searchQuery = '';
   String _selectedSumber = 'Semua Sumber';
   String _selectedMapel = 'Semua Mapel';
-  int? _selectedMapelId;
+  String? _selectedMapelId;
   String _selectedJenis = 'Semua Tipe';
   String _selectedTingkat = 'Semua Tingkat';
   String _selectedJenjang = 'Semua Jenjang';
 
-  final Set<int> _selectedSoalIds = {};
+  final Set<String> _selectedSoalIds = {};
 
   bool get _hasActiveFilters =>
       _searchQuery.isNotEmpty ||
@@ -195,13 +195,22 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
       // 6. Filter Jenjang
       if (_selectedJenjang != 'Semua Jenjang') {
         final jenjangStr = (q.jenjangNama ?? '').toLowerCase();
-        if (_selectedJenjang == 'SD' && q.idJenjang != 1 && !jenjangStr.contains('sd')) {
+        if (_selectedJenjang == 'SD' &&
+            q.idJenjang != 'JNJ-SD' &&
+            q.idJenjang != '1' &&
+            !jenjangStr.contains('sd')) {
           return false;
         }
-        if (_selectedJenjang == 'SMP' && q.idJenjang != 2 && !jenjangStr.contains('smp')) {
+        if (_selectedJenjang == 'SMP' &&
+            q.idJenjang != 'JNJ-SMP' &&
+            q.idJenjang != '2' &&
+            !jenjangStr.contains('smp')) {
           return false;
         }
-        if (_selectedJenjang == 'SMA' && q.idJenjang != 3 && !jenjangStr.contains('sma')) {
+        if (_selectedJenjang == 'SMA' &&
+            q.idJenjang != 'JNJ-SMA' &&
+            q.idJenjang != '3' &&
+            !jenjangStr.contains('sma')) {
           return false;
         }
       }
@@ -214,7 +223,7 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
   // AKSI BANK SOAL: SALIN KE BANK, ASSIGN KE KUIS, HAPUS
   // ===========================================================================
 
-  Future<void> _copySingleToBank(int soalId) async {
+  Future<void> _copySingleToBank(String soalId) async {
     setState(() => _isActionLoading = true);
     try {
       final res = await _service.copySoalToBank([soalId]);
@@ -331,10 +340,10 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
     }
   }
 
-  Future<void> _showAssignQuizDialog(List<int> soalIds) async {
+  Future<void> _showAssignQuizDialog(List<String> soalIds) async {
     if (soalIds.isEmpty) return;
 
-    int? chosenQuizId;
+    String? chosenQuizId;
     List<QuizModel> quizzes = [];
     bool isFetching = true;
     String? fetchError;
@@ -347,7 +356,7 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             if (isFetching) {
-              _service.fetchQuizzes().then((res) {
+              _service.fetchQuizModels().then((res) {
                 if (ctx.mounted) {
                   setModalState(() {
                     quizzes = res;
@@ -618,12 +627,15 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
 
     final filteredMapels = _mapels.where((m) {
       final nameLower = m.namaMapel.toLowerCase();
-      final isSmaOnly = m.idJenjang == 3 ||
+      final isSmaOnly = m.idJenjang == 'JNJ-SMA' ||
+          m.idJenjang == '3' ||
           nameLower.contains('fisika') ||
           nameLower.contains('kimia') ||
           nameLower.contains('biologi');
-      final isIpaIpsUmum = m.idMapel == 4 ||
-          m.idMapel == 5 ||
+      final isIpaIpsUmum = m.idMapel == 'IPA' ||
+          m.idMapel == 'IPS' ||
+          m.idMapel == '4' ||
+          m.idMapel == '5' ||
           nameLower.contains('ilmu pengetahuan alam') ||
           nameLower == 'ipa' ||
           nameLower.contains('ilmu pengetahuan sosial') ||
@@ -864,12 +876,15 @@ class _QuestionBankPageState extends State<QuestionBankPage> {
                   final current = _mapels.where((m) => m.namaMapel == _selectedMapel).firstOrNull;
                   if (current != null) {
                     final nameLower = current.namaMapel.toLowerCase();
-                    final isSmaOnly = current.idJenjang == 3 ||
+                    final isSmaOnly = current.idJenjang == 'JNJ-SMA' ||
+                        current.idJenjang == '3' ||
                         nameLower.contains('fisika') ||
                         nameLower.contains('kimia') ||
                         nameLower.contains('biologi');
-                    final isIpaIpsUmum = current.idMapel == 4 ||
-                        current.idMapel == 5 ||
+                    final isIpaIpsUmum = current.idMapel == 'IPA' ||
+                        current.idMapel == 'IPS' ||
+                        current.idMapel == '4' ||
+                        current.idMapel == '5' ||
                         nameLower.contains('ilmu pengetahuan alam') ||
                         nameLower == 'ipa' ||
                         nameLower.contains('ilmu pengetahuan sosial') ||

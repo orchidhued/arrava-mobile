@@ -23,9 +23,12 @@ class DashboardService {
 
   static Future<void> _syncCachedHeroTheme(Map<String, dynamic> payload) async {
     final user = payload['user'];
-    if (user is Map && user['hero_theme'] != null) {
+    final theme = user is Map
+        ? (user['tema_tampilan'] ?? user['hero_theme'])
+        : null;
+    if (theme != null) {
       await PreferencesService.setHeroTheme(
-        normalizeHeroTheme(user['hero_theme']),
+        normalizeHeroTheme(theme),
       );
     }
   }
@@ -70,7 +73,7 @@ class DashboardService {
     final normalized = normalizeHeroTheme(theme);
     final response = await ApiClient.patch(
       ApiConstants.studentHeroTheme,
-      body: {'hero_theme': normalized},
+      body: {'tema_tampilan': normalized},
     );
     if (response is Map && response['success'] == true) {
       await PreferencesService.setHeroTheme(normalized);
@@ -78,7 +81,9 @@ class DashboardService {
           ? Map<String, dynamic>.from(response['data'])
           : <String, dynamic>{};
       return {
-        'hero_theme': normalizeHeroTheme(data['hero_theme'] ?? normalized),
+        'hero_theme': normalizeHeroTheme(
+          data['tema_tampilan'] ?? data['hero_theme'] ?? normalized,
+        ),
         'label': data['label']?.toString() ??
             (normalized == 'galaksi' ? 'Galaksi Piksel' : 'Samudra Piksel'),
         'message': response['message']?.toString() ??
@@ -101,8 +106,8 @@ class DashboardService {
     return {};
   }
 
-  static Future<Map<String, dynamic>> fetchParentDashboard({int? studentId}) async {
-    final query = studentId != null ? '?siswa_id=$studentId' : '';
+  static Future<Map<String, dynamic>> fetchParentDashboard({String? studentId}) async {
+    final query = (studentId != null && studentId.isNotEmpty) ? '?siswa_id=$studentId' : '';
     final response = await ApiClient.get('${ApiConstants.parentDashboard}$query');
     if (response is Map &&
         response['success'] == true &&
@@ -112,10 +117,10 @@ class DashboardService {
     return {};
   }
 
-  static Future<Map<String, dynamic>> fetchLeaderboard({int? jenjangId}) async {
-    final query = (jenjangId != null && jenjangId > 0)
-        ? '?jenjang=$jenjangId'
-        : (jenjangId == 0 ? '?jenjang=all' : '');
+  static Future<Map<String, dynamic>> fetchLeaderboard({String? jenjangKode}) async {
+    final query = (jenjangKode != null && jenjangKode.isNotEmpty)
+        ? '?jenjang=$jenjangKode'
+        : '';
     final response = await ApiClient.get('${ApiConstants.leaderboard}$query');
     if (response is Map &&
         response['success'] == true &&

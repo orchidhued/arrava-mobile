@@ -5,43 +5,43 @@ void main() {
   group('ModuleModel Unit Tests', () {
     test('ModuleModel.fromJson should parse valid JSON correctly', () {
       final json = {
-        'id_modul': 10,
+        'kode_modul': 'MDL-0010',
         'judul_modul': 'Belajar Matematika',
-        'file_materi': 'materi.pdf',
-        'tipe_file': 'pdf',
-        'id_tipemodul': '2',
-        'id_jenjang': '1',
-        'progressModul': 'Tersedia',
+        'berkas_materi': 'materi.pdf',
+        'tipe_berkas': 'pdf',
+        'kode_tipe_modul': 'MDL-PDF',
+        'kode_jenjang': 'JNJ-SD',
+        'status_modul': 'Tersedia',
       };
 
       final model = ModuleModel.fromJson(json);
 
-      expect(model.idModul, 10);
+      expect(model.idModul, 'MDL-0010');
       expect(model.judulModul, 'Belajar Matematika');
       expect(model.fileMateri, 'materi.pdf');
       expect(model.tipeFile, 'pdf');
-      expect(model.idTipeModul, 2);
-      expect(model.idJenjang, 1);
+      expect(model.idTipeModul, 'MDL-PDF');
+      expect(model.idJenjang, 'JNJ-SD');
       expect(model.progressModul, 'Tersedia');
     });
 
     test('ModuleModel.fromJson should parse enriched video and progress fields', () {
       final json = {
-        'id_modul': 12,
+        'kode_modul': 'MDL-0012',
         'judul_modul': 'Video Gravitasi Fisika',
-        'file_materi': 'https://youtube.com/watch?v=abcdefghijk',
+        'berkas_materi': 'https://youtube.com/watch?v=abcdefghijk',
         'file_url': 'https://youtube.com/watch?v=abcdefghijk',
-        'tipe_file': 'video',
-        'id_tipemodul': 1,
+        'tipe_berkas': 'video',
+        'kode_tipe_modul': 'MDL-VIDEO',
         'nama_tipe': 'Video',
-        'id_jenjang': 3,
+        'kode_jenjang': 'JNJ-SMA',
         'nama_jenjang': 'SMA',
-        'id_quiz': 7,
+        'kode_kuis': 'KUIS-0007',
         'quiz': {
-          'id_quiz': 7,
-          'judul': 'Kuis Fisika Gravitasi',
+          'kode_kuis': 'KUIS-0007',
+          'judul_kuis': 'Kuis Fisika Gravitasi',
         },
-        'progressModul': 'Published',
+        'status_modul': 'Tersedia',
         'foto_url': 'http://127.0.0.1:8000/storage/covers/sample.jpg',
         'poin_modul': 60,
         'is_video': true,
@@ -49,16 +49,16 @@ void main() {
         'youtube_id': 'abcdefghijk',
         'progres': {
           'materi_selesai': true,
-          'quiz_selesai': false,
-          'quiz_lulus': false,
-          'is_tuntas': false,
+          'kuis_selesai': false,
+          'kuis_lulus': false,
+          'status_tuntas': false,
           'poin_didapat': 0,
         },
       };
 
       final model = ModuleModel.fromJson(json);
 
-      expect(model.idModul, 12);
+      expect(model.idModul, 'MDL-0012');
       expect(model.judulModul, 'Video Gravitasi Fisika');
       expect(model.isVideo, isTrue);
       expect(model.isPdf, isFalse);
@@ -74,7 +74,7 @@ void main() {
 
       final model = ModuleModel.fromJson(json);
 
-      expect(model.idModul, 0);
+      expect(model.idModul, '');
       expect(model.judulModul, '');
       expect(model.fileMateri, isNull);
       expect(model.idJenjang, isNull);
@@ -85,21 +85,21 @@ void main() {
 
     test('ModuleModel.toJson should serialize fields accurately', () {
       final model = ModuleModel(
-        idModul: 5,
+        idModul: 'MDL-0005',
         judulModul: 'Fisika Dasar',
         fileMateri: 'fisika.pdf',
         tipeFile: 'pdf',
-        idTipeModul: 1,
-        idJenjang: 3,
-        progressModul: 'Draft',
+        idTipeModul: 'MDL-VIDEO',
+        idJenjang: 'JNJ-SMA',
+        progressModul: 'Draf',
       );
 
       final json = model.toJson();
 
-      expect(json['id_modul'], 5);
+      expect(json['kode_modul'], 'MDL-0005');
       expect(json['judul_modul'], 'Fisika Dasar');
-      expect(json['file_materi'], 'fisika.pdf');
-      expect(json['progressModul'], 'Draft');
+      expect(json['berkas_materi'], 'fisika.pdf');
+      expect(json['status_modul'], 'Draf');
     });
   });
 }

@@ -18,7 +18,7 @@ class AdminProfilePage extends StatelessWidget {
         final name = userData['name']?.trim();
         final email = userData['email']?.trim();
         final role = userData['role'];
-        final isTeacher = role == '2';
+        final isTeacher = role == 'PERAN-GURU' || role == '2';
         final displayName = (name != null && name.isNotEmpty)
             ? name
             : (isTeacher ? 'Guru / Pendidik' : 'Administrator');

@@ -7,7 +7,7 @@ import 'attendance_scanner_page.dart';
 enum _AttendanceFilter { all, present, absent }
 
 class AttendanceRecapPage extends StatefulWidget {
-  final int sessionId;
+  final String sessionId;
   final String sessionTitle;
   final String className;
   final String jenjang;

@@ -5,16 +5,16 @@ void main() {
   group('ClassItem response parsing', () {
     test('reads level, description, closing time, and teacher details', () {
       final item = ClassItem.fromJson({
-        'id_kelas': 4,
-        'nama': 'Kelas X - Matematika',
-        'id_jenjang': 2,
-        'jenjang': {'id_jenjang': 2, 'nama': 'SMP'},
-        'id_tingkat_kelas': 8,
-        'tingkat_kelas': {'id_tingkat_kelas': 8, 'nama': 'Kelas 8'},
+        'kode_kelas': 'KEL-0004',
+        'nama_kelas': 'Kelas X - Matematika',
+        'kode_jenjang': 'JNJ-SMP',
+        'jenjang': 'SMP',
+        'kode_tingkat_kelas': 'KLS-08',
+        'tingkat_kelas': 'Kelas 8',
         'tahun_ajaran': '2026/2027',
-        'deskripsi': 'Persiapan ujian',
-        'aktif': 1,
-        'hari': [1, 3],
+        'deskripsi_kelas': 'Persiapan ujian',
+        'status_aktif': 1,
+        'hari_jadwal': [1, 3],
         'berlaku_dari': '2026-11-01',
         'berlaku_sampai': '2026-12-31',
         'jam_batas': '08:15:00',
@@ -23,34 +23,35 @@ void main() {
         'aktif_hari_ini': true,
         'peserta': 12,
         'guru': [
-          {'id_user': 9, 'nama': 'Guru Satu'},
+          {'id_pengguna': 'PGN-0009', 'nama_pengguna': 'Guru Satu'},
         ],
       });
 
-      expect(item.id, 4);
+      expect(item.id, 'KEL-0004');
       expect(item.name, 'Kelas X - Matematika');
-      expect(item.jenjangId, 2);
+      expect(item.jenjangId, 'JNJ-SMP');
       expect(item.jenjang, 'SMP');
-      expect(item.levelId, 8);
+      expect(item.levelId, 'KLS-08');
       expect(item.levelName, 'Kelas 8');
       expect(item.description, 'Persiapan ujian');
       expect(item.attendanceClosingTime, '09:30:00');
       expect(item.days, [1, 3]);
+      expect(item.teachers.single.id, 'PGN-0009');
       expect(item.teachers.single.name, 'Guru Satu');
       expect(item.statusLabel, 'Aktif hari ini');
     });
 
     test('supports optional fields intentionally cleared by an edit', () {
       final item = ClassItem.fromJson({
-        'id_kelas': 4,
-        'nama': 'Kelas A',
-        'id_jenjang': 2,
-        'id_tingkat_kelas': 8,
-        'aktif': false,
-        'hari': [],
+        'kode_kelas': 'KEL-0004',
+        'nama_kelas': 'Kelas A',
+        'kode_jenjang': 'JNJ-SMP',
+        'kode_tingkat_kelas': 'KLS-08',
+        'status_aktif': false,
+        'hari_jadwal': [],
         'guru': [],
         'tahun_ajaran': null,
-        'deskripsi': null,
+        'deskripsi_kelas': null,
         'berlaku_dari': null,
         'berlaku_sampai': null,
         'jam_batas': null,
@@ -69,25 +70,37 @@ void main() {
     test('reads jenjang, available levels, teachers, and days', () {
       final options = ClassOptions.fromJson({
         'jenjang': [
-          {'id_jenjang': 1, 'nama': 'SD'},
-          {'id_jenjang': 2, 'nama': 'SMP'},
+          {'kode_jenjang': 'JNJ-SD', 'nama': 'SD'},
+          {'kode_jenjang': 'JNJ-SMP', 'nama': 'SMP'},
         ],
         'tingkat_kelas': [
-          {'id_tingkat_kelas': 3, 'id_jenjang': 1, 'nama': 'Kelas 3'},
-          {'id_tingkat_kelas': 8, 'id_jenjang': 2, 'nama': 'Kelas 8'},
+          {
+            'kode_tingkat_kelas': 'KLS-03',
+            'kode_jenjang': 'JNJ-SD',
+            'nama_tingkat_kelas': 'Kelas 3',
+          },
+          {
+            'kode_tingkat_kelas': 'KLS-08',
+            'kode_jenjang': 'JNJ-SMP',
+            'nama_tingkat_kelas': 'Kelas 8',
+          },
         ],
         'guru': [
-          {'id_user': 5, 'nama': 'Guru A'},
+          {'id_pengguna': 'PGN-0005', 'nama_pengguna': 'Guru A'},
         ],
         'hari': [
-          {'id_hari': 1, 'nama': 'Senin'},
-          {'id_hari': 5, 'nama': 'Jumat'},
+          {'angka': 1, 'nama': 'Senin'},
+          {'angka': 5, 'nama': 'Jumat'},
         ],
       });
 
       expect(options.jenjang.map((item) => item.name), ['SD', 'SMP']);
-      expect(options.levels.map((item) => item.jenjangId), [1, 2]);
-      expect(options.teachers.single.id, 5);
+      expect(
+        options.levels.map((item) => item.jenjangId),
+        ['JNJ-SD', 'JNJ-SMP'],
+      );
+      expect(options.teachers.single.id, 'PGN-0005');
+      expect(options.teachers.single.name, 'Guru A');
       expect(options.days.map((item) => item.value), [1, 5]);
     });
   });
@@ -96,9 +109,9 @@ void main() {
     test('includes required create fields and serializes WIB date/time', () {
       final json = ClassPayload(
         name: '  Kelas A  ',
-        jenjangId: 1,
-        levelId: 3,
-        teacherId: 5,
+        jenjangId: 'JNJ-SD',
+        levelId: 'KLS-03',
+        teacherId: 'PGN-0005',
         academicYear: ' 2026/2027 ',
         description: '  Jadwal matematika  ',
         days: const [3, 1],
@@ -107,42 +120,42 @@ void main() {
         attendanceClosingTime: '09:30',
       ).toJson();
 
-      expect(json['nama'], 'Kelas A');
-      expect(json['id_jenjang'], 1);
-      expect(json['id_tingkat_kelas'], 3);
-      expect(json['id_guru'], 5);
+      expect(json['nama_kelas'], 'Kelas A');
+      expect(json['kode_jenjang'], 'JNJ-SD');
+      expect(json['kode_tingkat_kelas'], 'KLS-03');
+      expect(json['id_guru'], 'PGN-0005');
       expect(json['tahun_ajaran'], '2026/2027');
-      expect(json['deskripsi'], 'Jadwal matematika');
-      expect(json['hari'], [1, 3]);
+      expect(json['deskripsi_kelas'], 'Jadwal matematika');
+      expect(json['hari_jadwal'], [1, 3]);
       expect(json['berlaku_dari'], '2026-11-01');
       expect(json['berlaku_sampai'], isNull);
       expect(json['jam_batas'], '08:15');
       expect(json['jam_tutup_presensi'], '09:30');
-      expect(json.containsKey('aktif'), isFalse);
+      expect(json.containsKey('status_aktif'), isFalse);
     });
 
     test('edit sends existing or explicitly cleared optional values', () {
       final json = ClassPayload(
         name: 'Kelas B',
-        jenjangId: 2,
-        levelId: 8,
+        jenjangId: 'JNJ-SMP',
+        levelId: 'KLS-08',
         academicYear: '',
         description: null,
         active: false,
       ).toJson();
 
-      expect(json['nama'], 'Kelas B');
-      expect(json['id_jenjang'], 2);
-      expect(json['id_tingkat_kelas'], 8);
+      expect(json['nama_kelas'], 'Kelas B');
+      expect(json['kode_jenjang'], 'JNJ-SMP');
+      expect(json['kode_tingkat_kelas'], 'KLS-08');
       expect(json.containsKey('id_guru'), isFalse);
       expect(json['tahun_ajaran'], isNull);
-      expect(json['deskripsi'], isNull);
-      expect(json.containsKey('hari'), isTrue);
+      expect(json['deskripsi_kelas'], isNull);
+      expect(json.containsKey('hari_jadwal'), isTrue);
       expect(json['berlaku_dari'], isNull);
       expect(json['berlaku_sampai'], isNull);
       expect(json['jam_batas'], isNull);
       expect(json['jam_tutup_presensi'], isNull);
-      expect(json['aktif'], isFalse);
+      expect(json['status_aktif'], isFalse);
     });
   });
 }

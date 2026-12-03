@@ -25,7 +25,7 @@ class _StudentModuleListPageState extends State<StudentModuleListPage> {
   String _selectedFilter =
       'Semua'; // 'Semua', 'Video', 'PDF', 'Belum Tuntas', 'Tuntas'
   String _selectedMapel = 'Semua Mapel';
-  int? _userJenjangId;
+  String? _userJenjangId;
 
   @override
   void initState() {
@@ -38,7 +38,10 @@ class _StudentModuleListPageState extends State<StudentModuleListPage> {
   Future<void> _loadModules() async {
     final jenjangStr = await AuthService.getJenjang();
     if (!mounted) return;
-    final parsedJenjangId = int.tryParse(jenjangStr ?? '');
+    final parsedJenjangId =
+        (jenjangStr != null && jenjangStr.trim().isNotEmpty)
+            ? jenjangStr.trim()
+            : null;
     if (_userJenjangId != parsedJenjangId) {
       setState(() => _userJenjangId = parsedJenjangId);
     }
@@ -90,9 +93,15 @@ class _StudentModuleListPageState extends State<StudentModuleListPage> {
 
       bool matchFilter = true;
       if (_selectedFilter == 'Video') {
-        matchFilter = modul.isVideo || (modul.idTipeModul == 1);
+        matchFilter =
+            modul.isVideo ||
+            modul.idTipeModul == 'MDL-VIDEO' ||
+            modul.idTipeModul == '1';
       } else if (_selectedFilter == 'PDF') {
-        matchFilter = modul.isPdf || (modul.idTipeModul == 2);
+        matchFilter =
+            modul.isPdf ||
+            modul.idTipeModul == 'MDL-PDF' ||
+            modul.idTipeModul == '2';
       } else if (_selectedFilter == 'Belum Tuntas') {
         matchFilter = !modul.isTuntas;
       } else if (_selectedFilter == 'Tuntas') {
@@ -521,7 +530,10 @@ class _StudentModuleListPageState extends State<StudentModuleListPage> {
   }
 
   Widget _buildModuleCard(ModuleModel modul) {
-    final bool isVideo = modul.isVideo || (modul.idTipeModul == 1);
+    final bool isVideo =
+        modul.isVideo ||
+        modul.idTipeModul == 'MDL-VIDEO' ||
+        modul.idTipeModul == '1';
     final String typeName =
         modul.namaTipe ?? (isVideo ? 'Video Pembelajaran' : 'Dokumen PDF');
     final Color badgeColor = isVideo
