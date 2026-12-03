@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../providers/notification_provider.dart';
+import '../children/parent_student_fields.dart';
 import '../widgets/parent_result_cards.dart';
 import 'parent_materials_list.dart';
 import 'parent_monitoring_menu.dart';
@@ -44,7 +45,7 @@ class ParentMonitoringDetail extends StatelessWidget {
           menu.title,
           style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
         ),
-        Text(student['nama']?.toString() ?? 'Ananda'),
+        Text(student.studentDisplayName),
         const SizedBox(height: 16),
         ..._buildContent(context),
       ],
@@ -90,9 +91,7 @@ class ParentMonitoringDetail extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          ParentMaterialsList(
-            jenjangId: int.tryParse(student['id_jenjang']?.toString() ?? ''),
-          ),
+          ParentMaterialsList(jenjangCode: student.educationLevelCode),
         ];
       case ParentMonitoringMenu.quizzes:
       case ParentMonitoringMenu.activities:
@@ -115,7 +114,7 @@ class ParentMonitoringDetail extends StatelessWidget {
         ];
       case ParentMonitoringMenu.attendance:
         final provider = context.watch<NotificationProvider>();
-        final childId = int.tryParse(student['id_user']?.toString() ?? '');
+        final childId = student.studentId;
         final notifications = provider.notifications.where(
           (item) => childId != null && item.anakId == childId,
         );

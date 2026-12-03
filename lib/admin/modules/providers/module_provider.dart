@@ -33,7 +33,7 @@ class ModuleProvider with ChangeNotifier {
       _modules = await _repository.getModules(
         search: search,
         status: status,
-        jenjang: jenjang,
+        jenjang: jenjang?.toString(),
         mapel: mapel,
       );
     } catch (e) {

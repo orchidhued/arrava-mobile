@@ -101,9 +101,14 @@ class DashboardService {
     return {};
   }
 
-  static Future<Map<String, dynamic>> fetchParentDashboard({int? studentId}) async {
-    final query = studentId != null ? '?siswa_id=$studentId' : '';
-    final response = await ApiClient.get('${ApiConstants.parentDashboard}$query');
+  static Future<Map<String, dynamic>> fetchParentDashboard({
+    String? studentId,
+  }) async {
+    final endpoint = Uri(
+      path: ApiConstants.parentDashboard,
+      queryParameters: studentId == null ? null : {'siswa_id': studentId},
+    );
+    final response = await ApiClient.get(endpoint.toString());
     if (response is Map &&
         response['success'] == true &&
         response['data'] != null) {

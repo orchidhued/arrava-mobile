@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'parent_child_card.dart';
+import 'parent_student_fields.dart';
 
 class ParentChildrenPage extends StatelessWidget {
   final List<Map<String, dynamic>> children;
-  final int? selectedStudentId;
-  final ValueChanged<int> onSelect;
+  final String? selectedStudentId;
+  final ValueChanged<String> onSelect;
   final VoidCallback onOpenMonitoring;
 
   const ParentChildrenPage({
@@ -44,7 +45,7 @@ class ParentChildrenPage extends StatelessWidget {
   }
 
   Widget _buildStudentTile(Map<String, dynamic> student) {
-    final id = int.tryParse(student['id_user'].toString());
+    final id = student.studentId;
     final isSelected = id != null && id == selectedStudentId;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -52,7 +53,7 @@ class ParentChildrenPage extends StatelessWidget {
         selected: isSelected,
         selectedTileColor: AppColors.primaryLight,
         leading: ParentChildAvatar(student: student),
-        title: Text(student['nama']?.toString() ?? 'Ananda'),
+        title: Text(student.studentDisplayName),
         subtitle: Text(
           'Jenjang ${student['jenjang'] ?? '-'} • NISN ${student['nisn'] ?? '-'}',
         ),

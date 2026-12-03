@@ -9,7 +9,7 @@ class ModuleRepository {
   Future<List<ModuleModel>> getModules({
     String? search,
     String? status,
-    int? jenjang,
+    String? jenjang,
     int? mapel,
   }) async {
     final response = await _service.fetchModules(
