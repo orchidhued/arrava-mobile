@@ -29,15 +29,17 @@ class ApiClient {
       postMultipart(
         '/student/profile',
         fields: {'_method': 'PUT'},
-        photoBytes: bytes,
-        photoFilename: filename,
+        fileBytes: bytes,
+        fileFilename: filename,
+        fileFieldName: 'foto_profil',
       );
 
   static Future<dynamic> postMultipart(
     String endpoint, {
     required Map<String, String> fields,
-    required List<int> photoBytes,
-    required String photoFilename,
+    required List<int> fileBytes,
+    required String fileFilename,
+    String fileFieldName = 'foto_profil',
   }) async {
     final url = _buildUri(endpoint);
     final headers = await _getHeaders();
@@ -48,19 +50,19 @@ class ApiClient {
       ..fields.addAll(fields)
       ..files.add(
         http.MultipartFile.fromBytes(
-          'foto_profil',
-          photoBytes,
-          filename: photoFilename,
+          fileFieldName,
+          fileBytes,
+          filename: fileFilename,
         ),
       );
     try {
       final response = await (() async {
         final streamed = await request.send();
         return http.Response.fromStream(streamed);
-      })().timeout(const Duration(seconds: 30));
+      })().timeout(const Duration(seconds: 120));
       return await _handleResponse(response, headers);
     } on TimeoutException {
-      throw Exception('Upload foto terlalu lama. Silakan coba lagi.');
+      throw Exception('Upload berkas terlalu lama. Silakan coba lagi.');
     } on http.ClientException catch (e) {
       throw Exception(_clientExceptionMessage(e, url));
     }

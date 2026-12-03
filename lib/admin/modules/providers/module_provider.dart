@@ -161,16 +161,43 @@ class ModuleProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> updateModule(String id, Map<String, dynamic> data) async {
+  Future<bool> updateModule(String id, Map<String, dynamic> data) {
+    return _updateModule(id, () => _repository.updateModule(id, data));
+  }
+
+  Future<bool> updateModuleWithPdf(
+    String id,
+    Map<String, dynamic> data, {
+    required Uint8List pdfBytes,
+    required String filename,
+  }) {
+    return _updateModule(
+      id,
+      () => _repository.updateModuleWithPdf(
+        id,
+        data,
+        pdfBytes: pdfBytes,
+        filename: filename,
+      ),
+    );
+  }
+
+  Future<bool> _updateModule(
+    String id,
+    Future<ModuleModel> Function() save,
+  ) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final updated = await _repository.updateModule(id, data);
+      final updated = await save();
       final index = _modules.indexWhere((m) => m.idModul == id);
       if (index != -1) {
         _modules[index] = updated;
+      }
+      if (_selectedModule?.idModul == id) {
+        _selectedModule = updated;
       }
       return true;
     } catch (e) {

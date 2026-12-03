@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../shared/utils/id_date_format.dart';
 import '../../shared/widgets/app_header.dart';
 import '../../shared/widgets/notification_sheet.dart';
+import 'add_module_page.dart';
 import 'models/module_model.dart';
+import 'providers/module_provider.dart';
 
 class ModuleDetailPage extends StatelessWidget {
   final String moduleName;
@@ -16,6 +19,8 @@ class ModuleDetailPage extends StatelessWidget {
   final int jumlahSiswaBuka;
   final int jumlahSiswaSelesai;
   final int totalSiswa;
+  final ModuleModel? module;
+  final ModuleProvider? moduleProvider;
 
   const ModuleDetailPage({
     super.key,
@@ -28,19 +33,26 @@ class ModuleDetailPage extends StatelessWidget {
     this.jumlahSiswaBuka = 0,
     this.jumlahSiswaSelesai = 0,
     this.totalSiswa = 0,
+    this.module,
+    this.moduleProvider,
   });
 
-  factory ModuleDetailPage.fromModel(ModuleModel module) {
+  factory ModuleDetailPage.fromModel(
+    ModuleModel module, {
+    required ModuleProvider provider,
+  }) {
     return ModuleDetailPage(
       moduleName: module.judulModul,
       category: module.namaMapel ?? module.namaTipe ?? 'Umum',
-      description: module.fileMateri ?? 'Materi pembelajaran digital.',
+      description: '',
       teacher: module.namaPembuat ?? 'Admin',
       status: module.isDraft ? 'Draf' : 'Aktif',
-      date: 'Modul #${module.idModul}',
+      date: module.createdAt == null ? '-' : formatDateId(module.createdAt!),
       jumlahSiswaBuka: module.jumlahSiswaBuka,
       jumlahSiswaSelesai: module.jumlahSiswaSelesai,
       totalSiswa: module.totalSiswa,
+      module: module,
+      moduleProvider: provider,
     );
   }
 
@@ -101,13 +113,12 @@ class ModuleDetailPage extends StatelessWidget {
                 value: '$jumlahSiswaSelesai siswa',
               ),
 
-              const SizedBox(height: 20),
-
-              _buildSectionTitle('Deskripsi'),
-
-              const SizedBox(height: 12),
-
-              _buildDescription(),
+              if (description.trim().isNotEmpty) ...[
+                const SizedBox(height: 20),
+                _buildSectionTitle('Deskripsi'),
+                const SizedBox(height: 12),
+                _buildDescription(),
+              ],
 
               const SizedBox(height: 24),
 
@@ -291,13 +302,22 @@ class ModuleDetailPage extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Form edit modul akan dibuat berikutnya.'),
-                  ),
-                );
-              },
+              onPressed: module == null || moduleProvider == null
+                  ? null
+                  : () async {
+                      final updated = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AddModulePage(
+                            moduleToEdit: module,
+                            moduleProvider: moduleProvider,
+                          ),
+                        ),
+                      );
+                      if (updated == true && context.mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Edit Modul'),
             ),

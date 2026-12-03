@@ -1,6 +1,9 @@
+import '../../../shared/utils/id_date_format.dart';
+
 class ModuleModel {
   final String idModul;
   final String judulModul;
+  final DateTime? createdAt;
   final String? fileMateri;
   final String? fileUrl;
   final String? tipeFile;
@@ -46,6 +49,7 @@ class ModuleModel {
   ModuleModel({
     required this.idModul,
     required this.judulModul,
+    this.createdAt,
     this.fileMateri,
     this.fileUrl,
     this.tipeFile,
@@ -87,6 +91,7 @@ class ModuleModel {
     final s = progressModul?.toLowerCase();
     return s == 'draft' || s == 'draf';
   }
+
   bool get hasQuizModul => soalModul.isNotEmpty;
 
   String? get videoPlayUrl {
@@ -115,6 +120,7 @@ class ModuleModel {
   ModuleModel copyWith({
     String? idModul,
     String? judulModul,
+    DateTime? createdAt,
     String? fileMateri,
     String? fileUrl,
     String? tipeFile,
@@ -154,6 +160,7 @@ class ModuleModel {
     return ModuleModel(
       idModul: idModul ?? this.idModul,
       judulModul: judulModul ?? this.judulModul,
+      createdAt: createdAt ?? this.createdAt,
       fileMateri: fileMateri ?? this.fileMateri,
       fileUrl: fileUrl ?? this.fileUrl,
       tipeFile: tipeFile ?? this.tipeFile,
@@ -200,18 +207,33 @@ class ModuleModel {
     final int siswaBuka = json['jumlah_siswa_buka'] is int
         ? json['jumlah_siswa_buka']
         : (stat?['jumlah_buka'] is int
-            ? stat!['jumlah_buka']
-            : int.tryParse(json['jumlah_siswa_buka']?.toString() ?? stat?['jumlah_buka']?.toString() ?? '0') ?? 0);
+              ? stat!['jumlah_buka']
+              : int.tryParse(
+                      json['jumlah_siswa_buka']?.toString() ??
+                          stat?['jumlah_buka']?.toString() ??
+                          '0',
+                    ) ??
+                    0);
     final int siswaSelesai = json['jumlah_siswa_selesai'] is int
         ? json['jumlah_siswa_selesai']
         : (stat?['jumlah_selesai'] is int
-            ? stat!['jumlah_selesai']
-            : int.tryParse(json['jumlah_siswa_selesai']?.toString() ?? stat?['jumlah_selesai']?.toString() ?? '0') ?? 0);
+              ? stat!['jumlah_selesai']
+              : int.tryParse(
+                      json['jumlah_siswa_selesai']?.toString() ??
+                          stat?['jumlah_selesai']?.toString() ??
+                          '0',
+                    ) ??
+                    0);
     final int siswaTotal = json['total_siswa'] is int
         ? json['total_siswa']
         : (stat?['total_siswa'] is int
-            ? stat!['total_siswa']
-            : int.tryParse(json['total_siswa']?.toString() ?? stat?['total_siswa']?.toString() ?? '0') ?? 0);
+              ? stat!['total_siswa']
+              : int.tryParse(
+                      json['total_siswa']?.toString() ??
+                          stat?['total_siswa']?.toString() ??
+                          '0',
+                    ) ??
+                    0);
 
     final rawCatatan = json['catatan'] as List<dynamic>? ?? [];
     final catatanList = rawCatatan
@@ -223,16 +245,19 @@ class ModuleModel {
         .map((s) => ModuleQuestionModel.fromJson(s as Map<String, dynamic>))
         .toList();
 
-    final rawFileMateri =
-        (json['berkas_materi'] ?? json['file_materi'])?.toString();
-    final rawTipeFile =
-        (json['tipe_berkas'] ?? json['tipe_file'])?.toString();
-    final rawTipeModul =
-        (json['kode_tipe_modul'] ?? json['id_tipemodul'])?.toString();
+    final rawFileMateri = (json['berkas_materi'] ?? json['file_materi'])
+        ?.toString();
+    final rawTipeFile = (json['tipe_berkas'] ?? json['tipe_file'])?.toString();
+    final rawTipeModul = (json['kode_tipe_modul'] ?? json['id_tipemodul'])
+        ?.toString();
+    final createdAt = parseApiDateTime(
+      json['created_at'] ?? json['tanggal_dibuat'] ?? json['tanggal_buat'],
+    );
 
     return ModuleModel(
       idModul: (json['kode_modul'] ?? json['id_modul'])?.toString() ?? '',
       judulModul: json['judul_modul']?.toString() ?? '',
+      createdAt: createdAt,
       fileMateri: rawFileMateri,
       fileUrl: json['file_url']?.toString(),
       tipeFile: rawTipeFile,
@@ -240,8 +265,8 @@ class ModuleModel {
       namaTipe: json['nama_tipe']?.toString(),
       idJenjang: (json['kode_jenjang'] ?? json['id_jenjang'])?.toString(),
       namaJenjang: json['nama_jenjang']?.toString(),
-      idTingkatKelas:
-          (json['kode_tingkat_kelas'] ?? json['id_tingkat_kelas'])?.toString(),
+      idTingkatKelas: (json['kode_tingkat_kelas'] ?? json['id_tingkat_kelas'])
+          ?.toString(),
       namaTingkatKelas: json['nama_tingkat_kelas']?.toString(),
       idMapel: (json['kode_mapel'] ?? json['id_mapel'])?.toString(),
       namaMapel: json['nama_mapel']?.toString(),
@@ -249,8 +274,8 @@ class ModuleModel {
       namaPembuat: json['nama_pembuat']?.toString(),
       idQuiz: (json['kode_kuis'] ?? json['id_quiz'])?.toString(),
       quizJudul: (quiz?['judul_kuis'] ?? quiz?['judul'])?.toString(),
-      progressModul:
-          (json['status_modul'] ?? json['progressModul'])?.toString(),
+      progressModul: (json['status_modul'] ?? json['progressModul'])
+          ?.toString(),
       fotoModul: json['foto_modul']?.toString(),
       fotoUrl: json['foto_url']?.toString(),
       poinModul: json['poin_modul'] is int
@@ -262,20 +287,22 @@ class ModuleModel {
                   (json['kkm_kuis'] ?? json['kkm_quiz'])?.toString() ?? '70',
                 ) ??
                 70,
-      isVideo: json['is_video'] == true ||
+      isVideo:
+          json['is_video'] == true ||
           rawTipeModul == 'MDL-VIDEO' ||
           rawTipeModul == '1' ||
           (json['youtube_id'] != null &&
               json['youtube_id'].toString().isNotEmpty) ||
           (rawFileMateri != null && rawFileMateri.contains('youtu')),
-      isPdf: json['is_pdf'] == true ||
+      isPdf:
+          json['is_pdf'] == true ||
           rawTipeModul == 'MDL-PDF' ||
           rawTipeModul == '2' ||
           (rawTipeFile != null && rawTipeFile.toLowerCase() == 'pdf') ||
           (rawFileMateri != null &&
               rawFileMateri.toLowerCase().endsWith('.pdf')),
-      youtubeId: json['youtube_id']?.toString() ??
-          _extractYoutubeId(rawFileMateri),
+      youtubeId:
+          json['youtube_id']?.toString() ?? _extractYoutubeId(rawFileMateri),
       youtubeEmbedUrl: json['youtube_embed_url']?.toString(),
       isMateriSelesai: progres?['materi_selesai'] == true,
       isQuizSelesai:
@@ -289,8 +316,7 @@ class ModuleModel {
                       '0',
                 ) ??
                 0,
-      isTuntas:
-          (progres?['status_tuntas'] ?? progres?['is_tuntas']) == true,
+      isTuntas: (progres?['status_tuntas'] ?? progres?['is_tuntas']) == true,
       poinDidapat: progres?['poin_didapat'] is int
           ? progres!['poin_didapat']
           : int.tryParse(progres?['poin_didapat']?.toString() ?? '0') ?? 0,
@@ -319,9 +345,11 @@ class ModuleModel {
   }
 
   Map<String, dynamic> toJson() {
+    final date = createdAt;
     return {
       'kode_modul': idModul,
       'judul_modul': judulModul,
+      if (date != null) 'created_at': date.toIso8601String(),
       'berkas_materi': fileMateri,
       'file_url': fileUrl,
       'tipe_berkas': tipeFile,

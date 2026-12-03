@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../core/constants/api_constants.dart';
 
@@ -44,6 +46,28 @@ class ModuleService {
 
   Future<dynamic> updateModule(String id, Map<String, dynamic> data) async {
     return await ApiClient.put('${ApiConstants.modules}/$id', body: data);
+  }
+
+  Future<dynamic> updateModuleWithPdf(
+    String id,
+    Map<String, dynamic> data, {
+    required Uint8List pdfBytes,
+    required String filename,
+  }) async {
+    final fields = <String, String>{'_method': 'PUT'};
+    for (final entry in data.entries) {
+      if (entry.key == 'berkas_materi') continue;
+      final value = entry.value;
+      fields[entry.key] = value?.toString() ?? '';
+    }
+
+    return await ApiClient.postMultipart(
+      '${ApiConstants.modules}/$id',
+      fields: fields,
+      fileBytes: pdfBytes,
+      fileFilename: filename,
+      fileFieldName: 'berkas_materi',
+    );
   }
 
   Future<dynamic> deleteModule(String id) async {

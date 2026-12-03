@@ -50,8 +50,9 @@ class ParentProfileService {
         : await ApiClient.postMultipart(
             ApiConstants.parentProfile,
             fields: fields,
-            photoBytes: photo.bytes,
-            photoFilename: photo.filename,
+            fileBytes: photo.bytes,
+            fileFilename: photo.filename,
+            fileFieldName: 'foto_profil',
           );
     final profile = ParentProfile.fromResponse(response);
     await SecureStorage.write('user_name', profile.name);

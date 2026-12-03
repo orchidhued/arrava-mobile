@@ -541,13 +541,18 @@ class _ModulePageContentState extends State<_ModulePageContent> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          final provider = context.read<ModuleProvider>();
+          final updated = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
-              builder: (_) => ModuleDetailPage.fromModel(module),
+              builder: (_) =>
+                  ModuleDetailPage.fromModel(module, provider: provider),
             ),
           );
+          if (updated == true && context.mounted) {
+            await provider.fetchModules();
+          }
         },
         child: Container(
           margin: const EdgeInsets.only(bottom: 14),

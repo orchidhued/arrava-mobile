@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models/module_model.dart';
 import '../services/module_service.dart';
 
@@ -48,6 +50,21 @@ class ModuleRepository {
 
   Future<ModuleModel> updateModule(String id, Map<String, dynamic> data) async {
     final response = await _service.updateModule(id, data);
+    return ModuleModel.fromJson(response['data']);
+  }
+
+  Future<ModuleModel> updateModuleWithPdf(
+    String id,
+    Map<String, dynamic> data, {
+    required Uint8List pdfBytes,
+    required String filename,
+  }) async {
+    final response = await _service.updateModuleWithPdf(
+      id,
+      data,
+      pdfBytes: pdfBytes,
+      filename: filename,
+    );
     return ModuleModel.fromJson(response['data']);
   }
 
