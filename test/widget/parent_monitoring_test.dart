@@ -1,4 +1,6 @@
+import 'package:arrava_mobile/models/notification_model.dart';
 import 'package:arrava_mobile/parent/children/parent_child_card.dart';
+import 'package:arrava_mobile/parent/children/parent_children_page.dart';
 import 'package:arrava_mobile/parent/monitoring/parent_monitoring_menu.dart';
 import 'package:arrava_mobile/parent/monitoring/parent_monitoring_page.dart';
 import 'package:arrava_mobile/shared/widgets/app_bottom_navigation.dart';
@@ -6,6 +8,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Anak Saya shows names and preserves string student IDs', (
+    tester,
+  ) async {
+    String? selectedId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ParentChildrenPage(
+            children: const [
+              {
+                'id_pengguna': 'PGN-0004',
+                'nama_pengguna': ' Dina ',
+                'nama': 'Nama lama',
+              },
+              {'id_pengguna': 'PGN-0005', 'nama_pengguna': 'Rafi'},
+              {'id_user': 6, 'nama': 'Ali'},
+            ],
+            selectedStudentId: 'PGN-0004',
+            onSelect: (id) => selectedId = id,
+            onOpenMonitoring: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Dina')).selected,
+      isTrue,
+    );
+    expect(find.text('Nama lama'), findsNothing);
+    await tester.tap(find.text('Rafi'));
+    expect(selectedId, 'PGN-0005');
+    await tester.tap(find.text('Ali'));
+    expect(selectedId, '6');
+  });
+
+  test('Attendance notifications preserve current and legacy student IDs', () {
+    for (final (rawId, expected) in [
+      ('PGN-0004', 'PGN-0004'),
+      (4, '4'),
+      (null, null),
+    ]) {
+      final notification = NotificationModel.fromJson({'anak_id': rawId});
+      expect(notification.copyWith(isRead: true).anakId, expected);
+      expect(notification.toJson()['anak_id'], expected);
+    }
+  });
+
   testWidgets('Monitoring shows API progress and opens every menu on mobile', (
     tester,
   ) async {
@@ -14,7 +64,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    const student = {'nama': 'Dina', 'jenjang': 'SMP', 'nisn': '123'};
+    const student = {'nama_pengguna': 'Dina', 'jenjang': 'SMP', 'nisn': '123'};
     ParentMonitoringMenu? openedMenu;
     int? openedTab;
     var changeChildRequested = false;

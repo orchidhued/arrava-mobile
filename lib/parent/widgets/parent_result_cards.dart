@@ -145,7 +145,7 @@ class ParentAchievementCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  p['deskripsi']?.toString() ?? 'Diraih oleh ananda',
+                  p['deskripsi']?.toString() ?? 'Penghargaan siswa',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.nunitoSans(

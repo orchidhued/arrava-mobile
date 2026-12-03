@@ -29,6 +29,8 @@ class _MentorCheckInPageState extends State<MentorCheckInPage> {
   bool _isSubmitting = false;
   String? _message;
   _ResultKind _kind = _ResultKind.error;
+  bool _lastIsCheckOut = false;
+  bool _lastEarlyDeparture = false;
 
   bool _isLoadingRecords = true;
   List<MyMentorRecord> _records = [];
@@ -89,7 +91,11 @@ class _MentorCheckInPageState extends State<MentorCheckInPage> {
       setState(() {
         _isSubmitting = false;
         _message = result.message;
-        _kind = result.isLate ? _ResultKind.delayed : _ResultKind.success;
+        _lastIsCheckOut = result.isCheckOut;
+        _lastEarlyDeparture = result.earlyDeparture;
+        _kind = (result.isCheckOut ? result.earlyDeparture : result.isLate)
+            ? _ResultKind.delayed
+            : _ResultKind.success;
       });
       _manualController.clear();
       unawaited(_loadRecords());
@@ -162,13 +168,15 @@ class _MentorCheckInPageState extends State<MentorCheckInPage> {
   String get _kindTitle {
     switch (_kind) {
       case _ResultKind.success:
-        return 'Check-in berhasil';
+        return _lastIsCheckOut ? 'Check-out berhasil' : 'Check-in berhasil';
       case _ResultKind.delayed:
-        return 'Check-in tercatat (terlambat)';
+        return _lastIsCheckOut && _lastEarlyDeparture
+            ? 'Check-out tercatat (pulang cepat)'
+            : 'Check-in tercatat (terlambat)';
       case _ResultKind.info:
-        return 'Sudah check-in';
+        return 'Sudah tercatat';
       case _ResultKind.error:
-        return 'Tidak dapat check-in';
+        return 'Tidak dapat memproses presensi';
     }
   }
 

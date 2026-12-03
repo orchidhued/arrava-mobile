@@ -159,46 +159,67 @@ class MentorReport {
   }
 }
 
-/// Hasil check-in mentor yang berhasil.
+/// Hasil check-in / check-out mentor yang berhasil.
 class MentorCheckInResult {
   /// hadir | terlambat
   final String status;
+
+  /// check_in | check_out
+  final String action;
+  final String? statusPresensi;
   final String message;
   final DateTime? checkedInAt;
+  final DateTime? checkedOutAt;
+  final bool earlyDeparture;
 
   const MentorCheckInResult({
     required this.status,
+    this.action = 'check_in',
+    this.statusPresensi,
     required this.message,
     this.checkedInAt,
+    this.checkedOutAt,
+    this.earlyDeparture = false,
   });
 
   factory MentorCheckInResult.fromJson(Map<String, dynamic> json) =>
       MentorCheckInResult(
         status:
             (json['status_kehadiran'] ?? json['status'])?.toString() ?? 'hadir',
+        action: json['action']?.toString() ?? 'check_in',
+        statusPresensi: json['status_presensi']?.toString(),
         message: json['message']?.toString() ?? 'Check-in berhasil.',
         checkedInAt: parseApiDateTime(json['checked_in_at']),
+        checkedOutAt: parseApiDateTime(json['checked_out_at']),
+        earlyDeparture: json['early_departure'] == true,
       );
 
   bool get isLate => status == 'terlambat';
+  bool get isCheckOut => action == 'check_out';
 }
 
 /// Satu baris riwayat check-in milik mentor yang sedang login.
 class MyMentorRecord {
   final String title;
   final String status;
+  final String? statusPresensi;
   final DateTime? checkedInAt;
+  final DateTime? checkedOutAt;
 
   const MyMentorRecord({
     required this.title,
     required this.status,
+    this.statusPresensi,
     this.checkedInAt,
+    this.checkedOutAt,
   });
 
   factory MyMentorRecord.fromJson(Map<String, dynamic> json) => MyMentorRecord(
     title: json['title']?.toString() ?? '-',
     status: (json['status_kehadiran'] ?? json['status'])?.toString() ?? 'hadir',
+    statusPresensi: json['status_presensi']?.toString(),
     checkedInAt: parseApiDateTime(json['checked_in_at']),
+    checkedOutAt: parseApiDateTime(json['checked_out_at']),
   );
 
   bool get isLate => status == 'terlambat';

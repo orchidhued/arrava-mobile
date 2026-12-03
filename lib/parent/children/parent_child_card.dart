@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/api_constants.dart';
 import '../../core/theme/app_colors.dart';
+import 'parent_student_fields.dart';
 
 class ParentChildCard extends StatelessWidget {
   final Map<String, dynamic> student;
@@ -67,7 +68,7 @@ class ParentChildAvatar extends StatelessWidget {
       foregroundColor: AppColors.primary,
       foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
       onForegroundImageError: photoUrl == null ? null : (error, stackTrace) {},
-      child: Text(name.isEmpty ? 'A' : name.characters.first.toUpperCase()),
+      child: Text(name?.characters.first.toUpperCase() ?? '?'),
     );
   }
 }

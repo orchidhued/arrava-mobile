@@ -10,6 +10,7 @@ import '../shared/widgets/app_header.dart';
 import '../shared/widgets/tween_float_background.dart';
 import 'children/parent_child_card.dart';
 import 'children/parent_children_page.dart';
+import 'children/parent_student_fields.dart';
 import 'dashboard/parent_home_page.dart';
 import 'monitoring/parent_monitoring_detail.dart';
 import 'monitoring/parent_monitoring_menu.dart';
@@ -37,8 +38,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   List<Map<String, dynamic>> get _children =>
       (_dashboardData['children'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
-  Map<String, dynamic>? get _selectedStudent =>
-      _dashboardData['selected_student'] as Map<String, dynamic>?;
+  Map<String, dynamic>? get _selectedStudent {
+    final selected = _dashboardData['selected_student'] as Map<String, dynamic>?;
+    final id = selected?.studentId;
+    if (selected == null || id == null) return selected;
 
   String? get _selectedStudentId {
     final id = (_selectedStudent?['id_pengguna'] ?? _selectedStudent?['id_user'])
@@ -51,6 +54,26 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
 
   List<Map<String, dynamic>> get _activities =>
       (_dashboardData['recent_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _quizHistory =>
+      (_dashboardData['quiz_history'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      _activities;
+
+  List<Map<String, dynamic>> get _learningActivities =>
+      (_dashboardData['learning_activities'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _moduleProgress =>
+      (_dashboardData['module_progress'] as List?)
+          ?.cast<Map<String, dynamic>>() ??
+      [];
+
+  List<Map<String, dynamic>> get _attendanceRecords =>
+      (_dashboardData['attendance_records'] as List?)
           ?.cast<Map<String, dynamic>>() ??
       [];
 
@@ -169,7 +192,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
         )
         .firstOrNull?['foto_profil'];
     return ParentChildCard(
-      student: {...selected, 'foto_profil': selected['foto_profil'] ?? photo},
+      student: selected,
       onChange: _children.length > 1 ? _changeStudent : null,
     );
   }
@@ -286,7 +309,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             menu: menu,
             student: student,
             stats: _stats,
-            activities: _activities,
+            activities: _quizHistory,
+            learningActivities: _learningActivities,
+            moduleProgress: _moduleProgress,
+            attendanceRecords: _attendanceRecords,
             achievements: _achievements,
             onBack: () => _openTab(2),
           );

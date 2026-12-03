@@ -180,7 +180,7 @@ class _PasswordResetPageState extends State<PasswordResetPage> {
     const expiredMessage = 'Kode OTP kedaluwarsa. Minta kode baru.';
     final errors = {
       if (_step == _Step.otp && _expired) expiredMessage,
-      if (_error case final message?) message,
+      ?_error,
     };
     return PopScope(
       canPop: !_busy,

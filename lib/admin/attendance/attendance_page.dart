@@ -57,7 +57,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    final content = SafeArea(
       child: Column(
         children: [
           AppHeader(title: 'Presensi', onNotificationTap: () {}),
@@ -144,6 +144,9 @@ class _AttendancePageState extends State<AttendancePage> {
         ],
       ),
     );
+
+    if (Scaffold.maybeOf(context) != null) return content;
+    return Scaffold(backgroundColor: AppColors.background, body: content);
   }
 
   List<Widget> _buildSessionsByJenjang() {
@@ -397,7 +400,7 @@ class AttendanceActionMenu extends StatelessWidget {
             (
               icon: Icons.qr_code_2_rounded,
               title: 'Absensi Mentor',
-              subtitle: 'Buat sesi, tampilkan QR, dan lihat rekap',
+              subtitle: 'Lihat sesi, tampilkan QR, dan rekap presensi',
               page: const MentorSessionsPage(),
             ),
             (
