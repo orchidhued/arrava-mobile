@@ -111,12 +111,14 @@ class _StudentPageState extends State<StudentPage> {
     final q = _searchQuery.toLowerCase();
 
     return _students.where((s) {
-      final name =
-          (s['nama_pengguna'] ?? s['nama'] ?? '').toString().toLowerCase();
+      final name = (s['nama_pengguna'] ?? s['nama'] ?? '')
+          .toString()
+          .toLowerCase();
       final nisn = (s['nisn'] ?? '').toString().toLowerCase();
       final email = (s['email'] ?? '').toString().toLowerCase();
-      final kelas =
-          (s['tingkat_kelas'] ?? s['kelas'] ?? '').toString().toLowerCase();
+      final kelas = (s['tingkat_kelas'] ?? s['kelas'] ?? '')
+          .toString()
+          .toLowerCase();
 
       final matchQuery =
           q.isEmpty ||

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -33,8 +35,9 @@ Future<void> main() async {
     ),
   );
 
-  // Inisialisasi notifikasi setelah UI mulai berjalan agar tidak pernah memblokir startup
-  Future.microtask(() => LocalNotificationService.init());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(LocalNotificationService.requestPermission());
+  });
 }
 
 class MyApp extends StatelessWidget {

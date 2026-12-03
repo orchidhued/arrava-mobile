@@ -13,7 +13,16 @@ class AuthService {
       authenticated: false,
     );
 
-    final data = response;
+    if (response is Map<String, dynamic> && response['otp_required'] == true) {
+      return response;
+    }
+    return completeLogin(response);
+  }
+
+  static Future<Map<String, dynamic>> completeLogin(dynamic data) async {
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Respons login tidak valid.');
+    }
 
     if (data['success'] == true) {
       if (data['otp_required'] == true) {
@@ -45,8 +54,7 @@ class AuthService {
     }
 
     throw Exception(
-      (response is Map ? response['message'] : null) ??
-          'Verifikasi OTP gagal.',
+      (response is Map ? response['message'] : null) ?? 'Verifikasi OTP gagal.',
     );
   }
 
@@ -102,6 +110,16 @@ class AuthService {
       (user['kode_jenjang'] ?? user['id_jenjang'])?.toString() ?? '',
     );
   }
+
+  static int roleFor(Map user) =>
+      int.tryParse('${user['id_tipeuser']}') ??
+      switch (user['kode_tipe_pengguna']) {
+        'PERAN-ADMIN' => 1,
+        'PERAN-GURU' => 2,
+        'PERAN-SISWA' => 3,
+        'PERAN-ORTU' => 4,
+        _ => 0,
+      };
 
   static Future<String?> restoreRole() async {
     if (!await isLoggedIn()) return null;

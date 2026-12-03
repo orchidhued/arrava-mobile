@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/module_model.dart';
 import '../repositories/module_repository.dart';
 
 class ModuleProvider with ChangeNotifier {
   final ModuleRepository _repository;
 
-  ModuleProvider({ModuleRepository? repository}) : _repository = repository ?? ModuleRepository();
+  ModuleProvider({ModuleRepository? repository})
+    : _repository = repository ?? ModuleRepository();
 
   List<ModuleModel> _modules = [];
   List<ModuleModel> get modules => _modules;
@@ -99,7 +101,9 @@ class ModuleProvider with ChangeNotifier {
   }
 
   Future<ModuleQuizSubmitResult?> submitModuleQuiz(
-      String id, Map<String, int> answers) async {
+    String id,
+    Map<String, int> answers,
+  ) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -113,8 +117,7 @@ class ModuleProvider with ChangeNotifier {
         _modules[index] = old.copyWith(
           isQuizSelesai: true,
           isQuizLulus: result.isLulus,
-          nilaiQuiz:
-              result.skor > old.nilaiQuiz ? result.skor : old.nilaiQuiz,
+          nilaiQuiz: result.skor > old.nilaiQuiz ? result.skor : old.nilaiQuiz,
           isTuntas: result.isTuntas,
           poinDidapat: old.poinDidapat + result.poinDiberikan,
         );

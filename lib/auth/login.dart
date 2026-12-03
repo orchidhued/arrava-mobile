@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'registration.dart';
+import 'password_reset_page.dart';
 
 import 'package:arrava_mobile/admin/admin_shell.dart';
 import 'package:arrava_mobile/core/network/api_client.dart';
@@ -273,6 +274,31 @@ class _LoginScreenState extends State<LoginScreen>
         });
       }
     }
+  }
+
+  Future<void> _openPasswordReset() async {
+    FocusScope.of(context).unfocus();
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => PasswordResetPage(
+          initialEmail: _emailController.text.trim(),
+        ),
+      ),
+    );
+    if (!mounted || email == null) return;
+    final savedEmail = await SecureStorage.read('saved_email');
+    if (savedEmail?.toLowerCase() == email.toLowerCase()) {
+      await SecureStorage.delete('saved_password');
+    }
+    if (!mounted) return;
+    setState(() {
+      _emailController.text = email;
+      _passwordController.clear();
+      _errorMessage = '';
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Kata sandi berhasil diubah. Silakan masuk kembali.')),
+    );
   }
 
   /// Gambar piksel tajam tanpa blur
@@ -702,14 +728,14 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                       ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: _isLoading ? null : _openPasswordReset,
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: const Text(
-                          'Lupa Password?',
+                          'Lupa kata sandi?',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

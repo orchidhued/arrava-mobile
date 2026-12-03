@@ -9,6 +9,7 @@ class ApiConstants {
   static const String login = '/login';
   static const String loginOtp = '/login/otp';
   static const String loginOtpResend = '/login/otp/kirim-ulang';
+  static const String passwordReset = '/lupa-password';
   static const String logout = '/logout';
   static const String me = '/me';
   static const String modules = '/modules';
