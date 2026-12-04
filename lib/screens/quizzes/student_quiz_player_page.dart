@@ -441,14 +441,20 @@ class _StudentQuizPlayerPageState extends State<StudentQuizPlayerPage> {
         AudioService.playCompletionSound();
         _showResultDialog(result);
       } else {
+        setState(() => _isSubmittingFinal = false);
+        final detail = provider.error;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Gagal mengirim jawaban ke server. Draft pengerjaan tetap tersimpan aman.',
+              detail != null && detail.isNotEmpty
+                  ? 'Gagal mengirim jawaban: $detail. Draft pengerjaan tetap tersimpan aman.'
+                  : 'Gagal mengirim jawaban ke server. Draft pengerjaan tetap tersimpan aman.',
             ),
           ),
         );
       }
+    } else {
+      _isSubmittingFinal = false;
     }
   }
 

@@ -185,7 +185,9 @@ class QuizProvider with ChangeNotifier {
 
     try {
       final result = await _repository.submitQuiz(id, answers);
-      await fetchQuizzes();
+      try {
+        await fetchQuizzes();
+      } catch (_) {}
       return result;
     } catch (e) {
       _error = _cleanError(e);
