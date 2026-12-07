@@ -45,6 +45,12 @@ class ApiConstants {
     String sessionId,
     String studentId,
   ) => '/sesi/$sessionId/siswa/$studentId/status';
+  static String attendanceUpdateStudentAssessment(
+    String sessionId,
+    String studentId,
+  ) => '/sesi/$sessionId/siswa/$studentId/penilaian';
+  static String attendanceSessionDailyQuiz(String sessionId) =>
+      '/sesi/$sessionId/quiz-harian';
 
   static String attendanceScan(String sessionId) => '/$sessionId/scan';
 
